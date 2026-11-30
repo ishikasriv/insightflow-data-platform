@@ -14,13 +14,13 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**Milestone M0 (in progress).**
+**M0 and M1 done; M2 (silver and gold with dbt) is next.**
 
-Done:
-- Project scaffold.
-- Python port of the synthetic source-report generator, verified identical to the alpha (same rows, same planted issues), with 7 tests.
-
-Waiting on: the one-time setup below (Python 3.12 via uv, and Postgres).
+- **Database:** Postgres with 6 schemas (bronze, silver, gold, ops, audit, dq_failures), tracking tables and least-privilege roles, applied by a migration runner.
+- **Pre-load gate:** blocks files of the wrong shape (missing columns, summarised month-column reports, non-date or non-numeric columns, near-empty columns) and warns about issues silver will fix.
+- **Bronze:** every row is stored as raw text, exactly as received, with lineage (batch, file, row number, row fingerprint). Re-loading the same file is skipped; a new month arrives as a new batch.
+- **Profiling:** each column's type, missing %, distinct values, min/max, top values and pattern counts, saved per load.
+- **Tests:** 25 passing (18 unit, 7 integration on a throwaway database).
 
 ## The sample company and its data
 Harbourline Components Ltd (fictional). Each month, five owners send a row-level report:
@@ -63,15 +63,20 @@ The fiscal year starts in July (FY27 = Jul 2026–Jun 2027). Reporting month: Se
    ```
 
 ## Common commands
+Run from this folder. Postgres.app must be open.
+
 | Command | What it does |
 |---|---|
+| `make doctor` | Checks uv, Python 3.12, and the Postgres client and server |
+| `make db-init` | Creates the `insightflow` database (if needed) and applies `sql/migrations/` |
 | `make generate` | Writes the backfill (Jul 2024–Aug 2026) to `data/sources/` and the Sep 2026 "new month" drop to `data/drops/2026-09/` |
-| `make test` | Runs the tests |
-| `make doctor` | Checks Python 3.12 and the Postgres connection |
+| `make load` | Loads `data/sources/` into bronze: gate → raw rows with lineage → column profiles |
+| `make status` | Bronze row counts and the latest load batches |
+| `make test` | All tests. Integration tests use a throwaway `insightflow_test` database |
 
-Without uv yet, the generator tests run on the Mac's built-in Python:
+To see bronze yourself:
 ```bash
-PYTHONPATH=src python3 -m unittest discover -s tests -t .
+psql -d insightflow -c "select _source_row_number, invoice_date, gross_sales, _row_hash from bronze.revenue_invoices where invoice_date like '%/%' limit 5"
 ```
 
 ## Roadmap

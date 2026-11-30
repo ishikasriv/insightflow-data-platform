@@ -64,6 +64,20 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   - Roles are enforced in the app and by database grants.
 - **Alternative:** Supabase Auth. Rejected because magic-link and OAuth redirects need custom components in Streamlit.
 
+## DEC-009: Bronze design: all-text, append-only, fingerprinted
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M1)
+- **What:**
+  - Every business column in bronze is `text`, exactly as received.
+  - Each row carries lineage: batch, file, row number, an md5 fingerprint of its raw values, and any unknown columns as `_extra`.
+  - Files are fingerprinted with sha256; identical content is loaded only once.
+  - A pre-load gate rejects files of the wrong shape before anything loads. Problems *inside* the data pass through to silver, which fixes or quarantines them with a reason.
+- **Why:** bronze must be a faithful record. It's what you go back to when someone asks "is this what the owner actually sent?". Cleaning in bronze would destroy that evidence.
+- **Trade-off:** bronze is larger and not queryable as numbers. That's intentional: nobody queries bronze for metrics; gold is the only metric source.
+
+## DEC-010: Local Postgres 19, kept compatible with Supabase
+- **Date:** 2026-11-30 · **Status:** ✅ Noted
+- **What:** Postgres.app installed Postgres 19 locally. Supabase (the hosted demo, M6) runs an older major version, so the SQL sticks to features available since Postgres 15, and CI (M5) will test against Supabase's version.
+
 ## DEC-008: Confidence is three measured numbers
 - **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
 - **What:**

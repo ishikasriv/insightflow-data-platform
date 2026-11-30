@@ -26,8 +26,8 @@ import argparse
 import csv
 import io
 import math
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 SEED = 20261125
 START = (2024, 7)
@@ -101,7 +101,7 @@ def js_str(v) -> str:
     return str(v)
 
 
-def pick(r: Callable[[], float], arr: Sequence, w: Optional[Sequence[float]] = None):
+def pick(r: Callable[[], float], arr: Sequence, w: Sequence[float] | None = None):
     if not w:
         return arr[math.floor(r() * len(arr))]
     x, c = r(), 0.0
@@ -112,7 +112,7 @@ def pick(r: Callable[[], float], arr: Sequence, w: Optional[Sequence[float]] = N
     return arr[-1]
 
 
-def months(start_y: int, start_m: int, n: int) -> List[Tuple[int, int]]:
+def months(start_y: int, start_m: int, n: int) -> list[tuple[int, int]]:
     out = []
     for i in range(n):
         idx = (start_m - 1) + i
@@ -134,10 +134,10 @@ def gbp_text(x: float) -> str:
 
 
 # ---------- generator ----------
-Row = List[object]
+Row = list[object]
 
 
-def build_source_reports(seed: int = SEED) -> Dict[str, Dict[str, object]]:
+def build_source_reports(seed: int = SEED) -> dict[str, dict[str, object]]:
     """Return {file_name: {"header": [...], "rows": [(ym, row), ...]}} for all 27 months.
 
     `ym` ("YYYY-MM") is the month each row belongs to, so callers can split the output
@@ -150,10 +150,10 @@ def build_source_reports(seed: int = SEED) -> Dict[str, Dict[str, object]]:
     rev_h = ["invoice_date", "invoice_no", "customer_id", "region", "product", "category", "channel",
              "quantity", "unit_price", "gross_sales", "discount", "net_sales"]
     mar_h = ["invoice_date", "invoice_no", "region", "product", "net_sales", "cogs"]
-    rev: List[Tuple[str, Row]] = []
-    mar: List[Tuple[str, Row]] = []
+    rev: list[tuple[str, Row]] = []
+    mar: list[tuple[str, Row]] = []
     inv = 50000
-    rev_by_rm: Dict[str, float] = {}
+    rev_by_rm: dict[str, float] = {}
 
     for mi, (y, m) in enumerate(month_list):
         ym = f"{y}-{m:02d}"
@@ -195,7 +195,7 @@ def build_source_reports(seed: int = SEED) -> Dict[str, Dict[str, object]]:
         rev.append((src_ym, list(src_row)))
 
     ops_h = ["month", "region", "warehouse", "orders_received", "orders_shipped", "shipped_on_time", "returns", "headcount"]
-    ops: List[Tuple[str, Row]] = []
+    ops: list[tuple[str, Row]] = []
     for mi, (y, m) in enumerate(month_list):
         ym = f"{y}-{m:02d}"
         for ri, reg in enumerate(REGIONS):
@@ -212,8 +212,8 @@ def build_source_reports(seed: int = SEED) -> Dict[str, Dict[str, object]]:
                 ops.append((ym, [iso(y, m, 1), reg, wh, base, shipped, on_time, returns, headcount]))
 
     exp_h = ["posting_date", "region", "department", "category", "supplier", "amount"]
-    exp: List[Tuple[str, Row]] = []
-    exp_by_rm: Dict[str, float] = {}
+    exp: list[tuple[str, Row]] = []
+    exp_by_rm: dict[str, float] = {}
     for mi, (y, m) in enumerate(month_list):
         ym = f"{y}-{m:02d}"
         for ri, reg in enumerate(REGIONS):
@@ -232,7 +232,7 @@ def build_source_reports(seed: int = SEED) -> Dict[str, Dict[str, object]]:
                         exp_by_rm[key] = exp_by_rm.get(key, 0.0) + amt
 
     bud_h = ["month", "region", "line", "amount"]
-    bud: List[Tuple[str, Row]] = []
+    bud: list[tuple[str, Row]] = []
     for y, m in month_list:
         if not ((y == 2025 and m >= 7) or y == 2026):
             continue
@@ -264,8 +264,8 @@ def to_csv(header: Sequence[str], rows: Sequence[Row]) -> str:
     return buf.getvalue()
 
 
-def write_files(out_dir: Path, through: Optional[str] = None, month: Optional[str] = None,
-                seed: int = SEED) -> Dict[str, int]:
+def write_files(out_dir: Path, through: str | None = None, month: str | None = None,
+                seed: int = SEED) -> dict[str, int]:
     """Write source reports to out_dir.
 
     * through="YYYY-MM": every row up to and including that month (the backfill).
@@ -278,7 +278,7 @@ def write_files(out_dir: Path, through: Optional[str] = None, month: Optional[st
         raise ValueError("Use either through or month, not both.")
     data = build_source_reports(seed)
     out_dir.mkdir(parents=True, exist_ok=True)
-    written: Dict[str, int] = {}
+    written: dict[str, int] = {}
     for name, spec in data.items():
         rows = spec["rows"]
         if name == "budget_fy.csv":
@@ -296,7 +296,7 @@ def write_files(out_dir: Path, through: Optional[str] = None, month: Optional[st
     return written
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Generate synthetic monthly source reports.")
     ap.add_argument("--out", type=Path, required=True, help="Output folder")
     g = ap.add_mutually_exclusive_group()
