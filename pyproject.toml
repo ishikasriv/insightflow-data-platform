@@ -1,0 +1,35 @@
+[project]
+name = "insightflow-data-platform"
+version = "0.1.0"
+description = "Medallion (bronze/silver/gold) finance data platform on Postgres + dbt, with data quality checks and visible SQL behind every metric."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Versions are pinned and checked with `make doctor` (incl. `dbt debug`) in M0, once
+# Python 3.12 and Postgres are installed. Adjust pins only with a passing `make doctor`.
+dependencies = [
+  "psycopg[binary,pool]>=3.2,<4",
+  "dbt-core~=1.10.0",
+  "dbt-postgres~=1.9.0",
+  "streamlit>=1.42,<2",
+  "Authlib>=1.3,<2",
+  "pyyaml>=6,<7",
+  "pydantic>=2.7,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<9", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/insightflow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

@@ -1,0 +1,27 @@
+# Python / uv
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets (examples are committed; real values never are)
+.env
+.streamlit/secrets.toml
+
+# Generated data (regenerate with `make generate`)
+data/sources/
+data/drops/
+
+# dbt build output
+dbt/insightflow/target/
+dbt/insightflow/dbt_packages/
+dbt/insightflow/logs/
+logs/
+
+# Benchmark run output (latest summary is committed by CI later, not by hand)
+evaluation/results/*.json
+
+# OS / editors
+.DS_Store
+*.swp

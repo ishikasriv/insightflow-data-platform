@@ -1,0 +1,73 @@
+# Decision Log: InsightFlow Data Platform
+
+The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/context/alpha-decision-log.md`. Its product rules still apply here unless a decision below changes them:
+- receipts for every number
+- vs-budget comparisons only on dimensions the budget has
+- approving with open reconciliation differences needs an acknowledgement (alpha DEC-024)
+
+---
+
+## DEC-001: A separate project; the prototype stays frozen
+- **Date:** 2026-11-30 · **Status:** ✅ Decided by the owner
+- **What:** build the data platform in a new folder and repo. The InsightFlow AI repo and its published claude.ai artifacts are not modified. Docs are copied into `docs/context/` for reference.
+- **Why:** mentor feedback (a senior PM in AI/BI analytics) was that the prototype shows product thinking but not technical depth. Data and technical PM roles need evidence of how data becomes a trusted number. The prototype remains the product story; this repo is the data story.
+
+## DEC-002: Medallion architecture on Postgres
+- **Date:** 2026-11-30 · **Status:** ✅ Decided by the owner
+- **What:**
+  - **Bronze:** raw, all-text, append-only, with lineage columns.
+  - **Silver:** typed, cleaned, de-duplicated, with quarantined rows and their reasons.
+  - **Gold:** a star schema plus metric definitions.
+  - Postgres.app locally; Supabase Postgres for the hosted demo.
+- **Alternatives:** a DuckDB file (simpler, but no logins or multi-user story); Snowflake or BigQuery (overkill and costly for this size).
+- **Trade-off:** Postgres isn't a columnar warehouse. That's fine at ~30k rows, and the scale path is in `docs/scaling.md` (M6).
+
+## DEC-003: dbt for silver/gold transformations and data quality tests
+- **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
+- **What:** dbt-core with dbt-postgres. Results are parsed from `run_results.json` into `ops.dq_results` per pipeline run, then a quality score is calculated: error checks weigh 3, warnings weigh 1, always shown next to "n of m passed".
+- **Why:** the industry standard. You get versioned SQL, tests and a lineage graph for free, and the warehouse stays portable.
+
+## DEC-004: Streamlit for the app
+- **Date:** 2026-11-30 · **Status:** ✅ Decided by the owner
+- **Why:** Python only, fastest to demo, common in data teams.
+- **Trade-off:** less polished than Next.js. The prototype already covers the polished product UX.
+
+## DEC-005: Pipeline first; AI questions later via the Groq free API
+- **Date:** 2026-11-30 · **Status:** ✅ Decided by the owner ("pipeline first, AI after"; "we will also use a groq free api")
+- **What:** M1–M6 build the pipeline, metric layer, app and deployment with no LLM. M7 adds plain-English questions using **Groq's free API**, behind an `LLMProvider` interface. The design is unchanged from the prototype:
+  - the LLM returns a structured plan
+  - a validator checks the plan
+  - the same SQL compiler runs it
+  - a number guard checks every number in the wording
+  - **the LLM never writes SQL**
+- **Why Groq:** free to use, so the demo costs nothing.
+- **Trade-offs, to check at M7:**
+  - free-tier rate limits
+  - which models are available
+  - support for JSON/structured output
+  - Groq's data-handling terms (only synthetic data and aggregates are sent)
+- Swapping provider (e.g. to Claude) is a configuration change plus a benchmark run.
+- **Supersedes:** for this project only, the prototype's DEC-013 choice of Claude.
+
+## DEC-006: Synthetic data = the prototype's five source reports, ported to Python
+- **Date:** 2026-11-30 · **Status:** ✅ Done
+- **What:** `generator/source_reports.py` reproduces the alpha's JavaScript generator exactly (seed 20261125): same rows, same planted issues, same reconciliation gap. It adds a backfill / new-month split for the upload demo.
+- **Why:** demos and interview answers stay consistent across both projects. The five-report setup is what makes bronze → silver → gold and reconciliation meaningful.
+- **Note:** the prototype's 64-question benchmark targets a different dataset (its star schema, seed 42), so M3 builds a new independent ground truth for these files.
+- **Resolved open point:** `invoice_no` is unique per invoice line (apart from the 24 deliberate duplicates). It is the line key.
+
+## DEC-007: Login with Streamlit's built-in Google sign-in (OIDC)
+- **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan (verify the API at M5)
+- **What:**
+  - Roles (Owner, Preparer, Reviewer) live in `audit.app_users`.
+  - Any other Google user signs in as a read-only Reviewer.
+  - Roles are enforced in the app and by database grants.
+- **Alternative:** Supabase Auth. Rejected because magic-link and OAuth redirects need custom components in Streamlit.
+
+## DEC-008: Confidence is three measured numbers
+- **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
+- **What:**
+  1. **Metric accuracy:** about 36 cases checked against a pure-Python calculator that shares no code with the SQL.
+  2. **DQ pass rate and quality score.**
+  3. **Reconciliation status:** open and acknowledged differences.
+- **Why:** it answers "what's the confidence rate?" with evidence. Shown in the app and in CI; never a made-up blended percentage.
