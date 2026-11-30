@@ -1,0 +1,20 @@
+version: 2
+
+seeds:
+  - name: ref_regions
+    description: Reference list of valid sales regions.
+    columns:
+      - name: region
+        data_tests: [unique, not_null]
+  - name: ref_products
+    description: Reference product list with product category.
+    columns:
+      - name: product
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+  - name: ref_budget_lines
+    description: Valid budget lines.
+    columns:
+      - name: budget_line
+        data_tests: [unique, not_null]

@@ -9,7 +9,10 @@ SHELL := env PATH=$(PATH) /bin/bash
 
 IF := uv run insightflow
 
-.PHONY: setup doctor db-init generate load status test lint
+.PHONY: setup doctor db-init generate load pipeline dq-report lineage docs status test lint
+
+# dbt's profile reads the database user from IF_DB_USER (the pipeline sets it from DATABASE_URL).
+export IF_DB_USER ?= $(USER)
 
 setup:            ## Create the virtual env and install dependencies
 	uv sync
@@ -29,6 +32,18 @@ generate:         ## Write the backfill (Jul 2024-Aug 2026) and the Sep 2026 "ne
 
 load:             ## Load data/sources into bronze (gate, lineage, profiles)
 	$(IF) load --dir data/sources
+
+pipeline:         ## Load data/sources, rebuild silver/gold with dbt, record DQ results and reconciliation
+	$(IF) pipeline --dir data/sources
+
+dq-report:        ## Data-quality report for the latest pipeline run
+	$(IF) dq-report
+
+lineage:          ## Regenerate docs/lineage.md from the dbt manifest
+	$(IF) lineage
+
+docs:             ## Interactive dbt docs with the lineage graph, at http://localhost:8080
+	cd dbt/insightflow && uv run dbt docs generate --profiles-dir . && uv run dbt docs serve --profiles-dir . --port 8080
 
 status:           ## Bronze row counts and recent load batches
 	$(IF) status

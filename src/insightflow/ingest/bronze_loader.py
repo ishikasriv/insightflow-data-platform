@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -132,30 +133,49 @@ def _write_profiles(conn, run_id, batch_id, table, header, body) -> None:
              for p in profile_table(header, body)])
 
 
-def load_directory(directory: Path, trigger: str = "cli", url: str | None = None) -> RunResult:
-    """Load every .csv in `directory` as one pipeline run (under the pipeline advisory lock)."""
+def csv_files(directory: Path) -> list[Path]:
     files = sorted(Path(directory).glob("*.csv"))
     if not files:
         raise FileNotFoundError(f"No .csv files in {directory}")
-    with connect(url) as conn:
-        if not conn.execute("SELECT pg_try_advisory_lock(%s)", (PIPELINE_LOCK_KEY,)).fetchone()[0]:
-            raise RuntimeError("Another pipeline run is in progress. Try again when it finishes.")
+    return files
+
+
+def load_files(conn: psycopg.Connection, run_id: uuid.UUID, files: list[Path]) -> list[LoadResult]:
+    """Load files within an existing run (the caller holds the pipeline lock)."""
+    out = []
+    for path in files:
+        out.append(load_file(conn, run_id, path))
         conn.commit()
+    return out
+
+
+@contextmanager
+def pipeline_lock(conn: psycopg.Connection):
+    """Only one pipeline run at a time (Postgres advisory lock)."""
+    if not conn.execute("SELECT pg_try_advisory_lock(%s)", (PIPELINE_LOCK_KEY,)).fetchone()[0]:
+        conn.rollback()
+        raise RuntimeError("Another pipeline run is in progress. Try again when it finishes.")
+    conn.commit()
+    try:
+        yield
+    finally:
+        conn.rollback()
+        conn.execute("SELECT pg_advisory_unlock(%s)", (PIPELINE_LOCK_KEY,))
+        conn.commit()
+
+
+def load_directory(directory: Path, trigger: str = "cli", url: str | None = None) -> RunResult:
+    """Load every .csv in `directory` into bronze as one run (no dbt). See pipeline/run.py for the full pipeline."""
+    files = csv_files(directory)
+    with connect(url) as conn, pipeline_lock(conn):
+        run_id = start_run(conn, trigger, notes=f"load {directory}")
+        result = RunResult(run_id, "running")
         try:
-            run_id = start_run(conn, trigger, notes=f"load {directory}")
-            result = RunResult(run_id, "running")
-            try:
-                for path in files:
-                    result.files.append(load_file(conn, run_id, path))
-                    conn.commit()
-                result.status = "succeeded"
-            except Exception:
-                conn.rollback()
-                result.status = "failed"
-                finish_run(conn, run_id, "failed")
-                raise
-            finish_run(conn, run_id, result.status)
-            return result
-        finally:
-            conn.execute("SELECT pg_advisory_unlock(%s)", (PIPELINE_LOCK_KEY,))
-            conn.commit()
+            result.files = load_files(conn, run_id, files)
+            result.status = "succeeded"
+        except Exception:
+            conn.rollback()
+            finish_run(conn, run_id, "failed")
+            raise
+        finish_run(conn, run_id, result.status)
+        return result

@@ -34,6 +34,68 @@ def _load(a) -> None:
                 print(f"      {x.severity:<5} {x.code:<22} {x.message}")
 
 
+def _pipeline(a) -> None:
+    from insightflow.pipeline.run import run_pipeline
+    res = run_pipeline(Path(a.dir) if a.dir else None, trigger=a.trigger)
+    print(f"Run {res.run_id}: {res.status}" + (f"  ({res.error})" if res.error else ""))
+    for f in res.files:
+        print(f"  load {f.file_name:<24} {f.status:<8} {f.rows_loaded:>6}/{f.rows:<6} rows"
+              + (f"  gate={f.gate.status}" if f.gate else ""))
+    if res.dq:
+        print("  " + res.dq.line())
+    if res.recon:
+        print("  Reconciliation: " + ", ".join(f"{k} {v}" for k, v in sorted(res.recon.items())))
+    print("  Details: insightflow dq-report")
+
+
+def _dq_report(_a) -> None:
+    from insightflow.db import connect
+    with connect() as conn:
+        run = conn.execute("""SELECT run_id, status, quality_score, to_char(started_at, 'YYYY-MM-DD HH24:MI')
+                              FROM ops.pipeline_runs WHERE quality_score IS NOT NULL
+                              ORDER BY started_at DESC LIMIT 1""").fetchone()
+        if not run:
+            print("No pipeline run with data-quality results yet. Run: insightflow pipeline")
+            return
+        run_id, status, score, at = run
+        print(f"Latest pipeline run {at}  ({status})  quality score {float(score):.1%}")
+        print("\nChecks by layer:")
+        for layer, n, p, w, f in conn.execute("""
+                SELECT c.layer, count(*), count(*) FILTER (WHERE r.status = 'pass'),
+                       count(*) FILTER (WHERE r.status = 'warn'),
+                       count(*) FILTER (WHERE r.status IN ('fail', 'error'))
+                FROM ops.dq_results r JOIN ops.dq_checks c USING (check_id)
+                WHERE r.run_id = %s GROUP BY c.layer ORDER BY c.layer""", (run_id,)).fetchall():
+            print(f"  {layer:<7} {p:>3} of {n:<3} passed   {w} warning   {f} failed")
+        issues = conn.execute("""
+                SELECT r.status, c.severity, c.check_id, r.failures FROM ops.dq_results r
+                JOIN ops.dq_checks c USING (check_id)
+                WHERE r.run_id = %s AND r.status <> 'pass' ORDER BY c.severity, c.check_id""", (run_id,)).fetchall()
+        print("\nChecks not passing:" if issues else "\nAll checks passed.")
+        for st, sev, cid, failures in issues:
+            print(f"  {st:<5} ({sev}) {cid.split('.')[-1]}: {failures} row(s)")
+        print("\nRows set aside in silver:")
+        for src, reason, n in conn.execute("""
+                SELECT source, reason_code, count(*) FROM silver.slv_quarantine GROUP BY 1, 2
+                UNION ALL SELECT source, removal_reason, count(*) FROM silver.slv_removed_rows GROUP BY 1, 2
+                ORDER BY 1, 2""").fetchall():
+            print(f"  {src:<20} {reason:<22} {n}")
+        print("\nOpen reconciliation differences:")
+        open_rows = conn.execute("""SELECT measure, month, region, value_a, value_b, diff, status
+                                    FROM ops.reconciliation WHERE run_id = %s AND status <> 'ok'
+                                    ORDER BY month, region""", (run_id,)).fetchall()
+        for m, mon, reg, a, b, d, st in open_rows:
+            print(f"  {m} {mon} {reg}: revenue report £{a:,.2f} vs margin report £{b:,.2f}"
+                  f" (difference £{d:,.2f}) [{st}]")
+        if not open_rows:
+            print("  none")
+
+
+def _lineage(_a) -> None:
+    from insightflow.pipeline.lineage import write_lineage_doc
+    print(f"Wrote {write_lineage_doc()}")
+
+
 def _status(_a) -> None:
     from insightflow.db import connect
     with connect() as conn:
@@ -63,6 +125,12 @@ def main(argv=None) -> None:
     ld.add_argument("--dir", default=str(ROOT / "data" / "sources"))
     ld.add_argument("--trigger", default="cli", choices=["cli", "ci", "upload", "test"])
     ld.set_defaults(fn=_load)
+    pl = sub.add_parser("pipeline", help="Load a folder (optional) and rebuild silver/gold with all DQ checks")
+    pl.add_argument("--dir", help="Folder of source reports to load first (default: rebuild only)")
+    pl.add_argument("--trigger", default="cli", choices=["cli", "ci", "upload", "test"])
+    pl.set_defaults(fn=_pipeline)
+    sub.add_parser("dq-report", help="Data-quality report for the latest pipeline run").set_defaults(fn=_dq_report)
+    sub.add_parser("lineage", help="Write docs/lineage.md (Mermaid) from the dbt manifest").set_defaults(fn=_lineage)
     sub.add_parser("status", help="Show bronze row counts and recent loads").set_defaults(fn=_status)
     a = ap.parse_args(argv)
     a.fn(a)

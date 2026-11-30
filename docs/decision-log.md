@@ -78,6 +78,35 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
 - **Date:** 2026-11-30 · **Status:** ✅ Noted
 - **What:** Postgres.app installed Postgres 19 locally. Supabase (the hosted demo, M6) runs an older major version, so the SQL sticks to features available since Postgres 15, and CI (M5) will test against Supabase's version.
 
+## DEC-011: Silver never silently drops a row
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M2)
+- **What:** every bronze row ends up in exactly one place:
+  - **silver**, repaired if needed, with the repair named in `_dq_flags`
+  - **quarantine**, with a reason code and the raw values
+  - **removed**, as an exact duplicate or a superseded budget row
+
+  The balance rule (bronze = silver + quarantine + removed) is an error-severity test on every run.
+- **Also:**
+  - **Budget versioning:** the latest batch wins per month × region × line.
+  - **Conformed names:** the ledger's `category` becomes `expense_category` (not product category).
+  - **Parsing:** done by SQL functions (`silver.parse_date_mixed`, `silver.parse_money`) that return NULL instead of erroring, so one bad value quarantines one row instead of failing the build.
+- **Why:** "where did my row go?" always has an answer. That is the core of trusting a number.
+
+## DEC-012: Test severity policy and quality score
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M2)
+- **What:**
+  - **Error** = the data is wrong (keys, relationships, business rules, row balance), so the run fails.
+  - **Warn** = it needs a human look (reconciliation gaps, quarantined rows, missing months), so the run succeeds and the issue is flagged.
+  - **Quality score** = error checks weigh 3, warnings weigh 1, always shown with "n of m checks passed".
+  - **No dbt packages:** a small in-repo `expression_is_true` test, so builds need no internet access and every rule is visible in the repo.
+- **Why:** a reconciliation gap is a business question for the report owners, not a pipeline bug. Blocking month-end on it would be wrong; hiding it would be worse.
+
+## DEC-013: Natural keys in gold, readable SQL
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M2)
+- **What:** gold dimensions use readable natural keys (region name, product name, date) instead of integer surrogate keys.
+- **Why:** the "show the SQL" feature is for finance users. `WHERE region = 'EMEA'` is verifiable by a human; `WHERE region_key = 3` isn't. At this size there's no performance cost.
+- **Trade-off:** renaming a region would need a data fix. Surrogate keys and slowly changing dimensions are listed in `docs/scaling.md` (M6) as the path at scale.
+
 ## DEC-008: Confidence is three measured numbers
 - **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
 - **What:**

@@ -1,0 +1,106 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar with fiscal year (starts July), fiscal quarter and month labels.
+    columns:
+      - name: date
+        data_tests: [unique, not_null]
+  - name: dim_region
+    columns:
+      - name: region
+        data_tests: [unique, not_null]
+  - name: dim_product
+    columns:
+      - name: product
+        data_tests: [unique, not_null]
+  - name: dim_customer
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+  - name: dim_channel
+    columns:
+      - name: channel
+        data_tests: [unique, not_null]
+  - name: dim_department
+    columns:
+      - name: department
+        data_tests: [unique, not_null]
+  - name: dim_expense_category
+    columns:
+      - name: expense_category
+        data_tests: [unique, not_null]
+  - name: dim_warehouse
+    columns:
+      - name: warehouse
+        data_tests: [unique, not_null]
+  - name: dim_budget_line
+    columns:
+      - name: budget_line
+        data_tests: [unique, not_null]
+
+  - name: fct_sales_line
+    description: One row per invoice line from the revenue report. Additive measures.
+    columns:
+      - name: invoice_no
+        data_tests: [unique, not_null]
+      - name: invoice_date
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date}}
+      - name: region
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_region'), field: region}}
+      - name: product
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_product'), field: product}}
+      - name: customer_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_customer'), field: customer_id}}
+      - name: channel
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_channel'), field: channel}}
+  - name: fct_margin_line
+    description: One row per invoice line from the margin report (net sales, COGS).
+    columns:
+      - name: invoice_no
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('fct_sales_line'), field: invoice_no}
+              description: Every margin line belongs to an invoice in the revenue report.
+      - name: region
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_region'), field: region}}
+  - name: fct_operations_monthly
+    description: One row per month and warehouse. headcount is semi-additive (never sum across months).
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "headcount > 0"}
+    columns:
+      - name: warehouse
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_warehouse'), field: warehouse}}
+  - name: fct_expense
+    description: One row per expense posting.
+    columns:
+      - name: department
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_department'), field: department}}
+      - name: expense_category
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_expense_category'), field: expense_category}}
+      - name: posting_date
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date}}
+  - name: fct_budget_monthly
+    description: Monthly budget by region and line. Compare with budget only by month and/or region.
+    columns:
+      - name: budget_line
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_budget_line'), field: budget_line}}
+      - name: region
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_region'), field: region}}
+  - name: recon_net_sales_monthly
+    description: Net sales by month and region, revenue report vs margin report, with tolerance status.

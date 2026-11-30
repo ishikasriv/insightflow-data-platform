@@ -14,13 +14,15 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**M0 and M1 done; M2 (silver and gold with dbt) is next.**
+**M0–M2 done. M3 (metric layer with visible SQL and the confidence benchmark) is next.**
 
-- **Database:** Postgres with 6 schemas (bronze, silver, gold, ops, audit, dq_failures), tracking tables and least-privilege roles, applied by a migration runner.
-- **Pre-load gate:** blocks files of the wrong shape (missing columns, summarised month-column reports, non-date or non-numeric columns, near-empty columns) and warns about issues silver will fix.
-- **Bronze:** every row is stored as raw text, exactly as received, with lineage (batch, file, row number, row fingerprint). Re-loading the same file is skipped; a new month arrives as a new batch.
-- **Profiling:** each column's type, missing %, distinct values, min/max, top values and pattern counts, saved per load.
-- **Tests:** 25 passing (18 unit, 7 integration on a throwaway database).
+- **Bronze:** raw rows exactly as received, with lineage, behind a pre-load gate; every column profiled.
+- **Silver:** typed and cleaned. Every repair is flagged on its row; bad rows are quarantined with a reason; duplicates and superseded budget rows are set aside. **Nothing is silently dropped:** bronze = silver + quarantine + removed, checked every run.
+- **Gold:** a star schema (fiscal calendar from July plus 8 dimensions and 5 fact tables) and a cross-report reconciliation.
+- **59 data-quality checks** with results stored per run and a quality score. Current: **99.4%, 58 of 59 passed**. The 1 warning is the planted £49k APAC reconciliation gap in Aug 2026.
+- **Tests:** 35 passing (unit, plus end-to-end runs on throwaway databases).
+
+See [docs/data-quality.md](docs/data-quality.md) for every check and [docs/lineage.md](docs/lineage.md) for the lineage diagram.
 
 ## The sample company and its data
 Harbourline Components Ltd (fictional). Each month, five owners send a row-level report:
@@ -70,7 +72,11 @@ Run from this folder. Postgres.app must be open.
 | `make doctor` | Checks uv, Python 3.12, and the Postgres client and server |
 | `make db-init` | Creates the `insightflow` database (if needed) and applies `sql/migrations/` |
 | `make generate` | Writes the backfill (Jul 2024–Aug 2026) to `data/sources/` and the Sep 2026 "new month" drop to `data/drops/2026-09/` |
-| `make load` | Loads `data/sources/` into bronze: gate → raw rows with lineage → column profiles |
+| `make load` | Loads `data/sources/` into bronze only: gate → raw rows with lineage → column profiles |
+| `make pipeline` | The full run: load → dbt builds silver and gold → 59 checks → results, quality score and reconciliation stored |
+| `make dq-report` | Data-quality report for the latest run: score, checks by layer, set-aside rows, open differences |
+| `make docs` | Interactive dbt documentation with the lineage graph at http://localhost:8080 |
+| `make lineage` | Regenerates `docs/lineage.md` from dbt |
 | `make status` | Bronze row counts and the latest load batches |
 | `make test` | All tests. Integration tests use a throwaway `insightflow_test` database |
 

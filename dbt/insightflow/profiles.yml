@@ -1,0 +1,15 @@
+# Connection details come from the environment (set by `insightflow pipeline` from
+# DATABASE_URL). No credentials are stored in this file.
+insightflow:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('IF_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('IF_DB_PORT', '5432') | as_number }}"
+      user: "{{ env_var('IF_DB_USER') }}"
+      password: "{{ env_var('IF_DB_PASSWORD', '') }}"
+      dbname: "{{ env_var('IF_DB_NAME', 'insightflow') }}"
+      sslmode: "{{ env_var('IF_DB_SSLMODE', 'prefer') }}"
+      schema: silver
+      threads: 4

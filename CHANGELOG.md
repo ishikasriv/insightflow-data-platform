@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-30: M2 complete (silver, gold, data quality, reconciliation)
+- **Migration 005:** SQL parsing functions `silver.parse_date_mixed`, `silver.parse_money`, `is_dmy_date` and `is_currency_text`. They return NULL instead of erroring.
+- **dbt project** (`dbt/insightflow`, no external packages):
+  - **Silver:** 5 typed models with `_dq_flags`; `slv_quarantine` (reason codes plus raw values); `slv_removed_rows` (duplicates, superseded budget rows); budget latest-batch-wins.
+  - **Gold:**
+    - `dim_date` (fiscal year from July: Jul–Sep 2026 = Q1 FY27)
+    - dimensions for region, product, customer, channel, department, expense category, warehouse and budget line
+    - facts `fct_sales_line`, `fct_margin_line`, `fct_operations_monthly` (headcount semi-additive), `fct_expense`, `fct_budget_monthly`
+    - `recon_net_sales_monthly`
+  - **59 tests:** unique / not-null / relationships, business rules, row-count balance, missing months, quarantine and reconciliation. Failing rows are stored in `dq_failures`.
+- **`insightflow pipeline`:** one locked, recorded run: gate + bronze load → dbt build → results into `ops.dq_results` + quality score → reconciliation into `ops.reconciliation` (acknowledgements carry forward only when the difference is unchanged) → silver profiles.
+- **`insightflow dq-report`, `insightflow lineage`** (writes `docs/lineage.md`), and Make targets `pipeline`, `dq-report`, `lineage`, `docs`.
+- **Result on the backfill:** quality score 99.4%, 58 of 59 checks passed, 1 warning (the planted Aug 2026 APAC gap of £49,381.08), 0 failed. 11,659 bronze revenue rows = 11,636 silver + 23 duplicates.
+- **Tests:** 35 passing.
+  - 5 new end-to-end pipeline tests: backfill, fiscal calendar, acknowledgement carry-forward, the Sep 2026 drop, and deliberately bad rows quarantined with the right reasons while the balance still holds.
+  - 5 quality-score unit tests.
+- **Docs:** `docs/data-quality.md` (every check and why), `docs/lineage.md`, decisions DEC-011 to DEC-013.
+
 ## 2026-11-30: M0 and M1 complete (database + bronze)
 - **Toolchain:** uv 0.13.10, Python 3.12.16, Postgres 19 (Postgres.app). Pinned packages installed and working together: dbt-core 1.10.23, dbt-postgres 1.9.1, psycopg 3.3.9, Streamlit 1.67.0, pydantic 2.14.4. `make doctor` is green.
 - **Migrations** (`sql/migrations/001–004`), applied once each and checksum-protected by `insightflow db-init`:

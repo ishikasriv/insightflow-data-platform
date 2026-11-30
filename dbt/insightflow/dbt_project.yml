@@ -1,0 +1,36 @@
+# dbt builds silver (typed, cleaned) and gold (star schema) from bronze, and runs the
+# data-quality tests between them. Run it through `insightflow pipeline`, which also
+# records results in ops.dq_results and computes the quality score.
+name: insightflow
+version: "1.0.0"
+config-version: 2
+profile: insightflow
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  fy_start_month: 7              # fiscal year starts in July: FY27 = Jul 2026 - Jun 2027
+  recon_tolerance_pct: 0.005     # reconciliation: flag when |diff| > max(abs, pct * |value|)
+  recon_tolerance_abs: 1
+
+models:
+  insightflow:
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table
+
+seeds:
+  insightflow:
+    +schema: silver
+
+data_tests:
+  insightflow:
+    +schema: dq_failures         # with --store-failures, failing rows are kept for drill-down
