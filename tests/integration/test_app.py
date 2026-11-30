@@ -111,6 +111,29 @@ def test_sandbox_is_gold_only(db_url):
     assert any("Only SELECT" in w.value for w in at.warning)
 
 
+@pytest.fixture
+def as_role(monkeypatch):
+    def set_role(role: str):
+        monkeypatch.setenv("INSIGHTFLOW_ROLE", role)
+    return set_role
+
+
+def test_reviewer_is_read_only(db_url, as_role):
+    as_role("reviewer")
+    at = _app("pages/reconciliation.py")
+    assert not at.exception
+    labels = [b.label for b in at.button]
+    assert "Approve month" not in labels and "Acknowledge" not in labels
+    assert any("Read-only" in i.value for i in at.info)
+
+
+def test_owner_sees_admin_page(db_url, as_role):
+    as_role("owner")
+    at = _app("pages/admin.py")
+    assert not at.exception
+    assert at.title[0].value == "Users & activity"
+
+
 def test_signoff_requires_reason_with_open_differences(db_url):
     at = _app("pages/reconciliation.py")
     approve = next(b for b in at.button if b.label == "Approve month")

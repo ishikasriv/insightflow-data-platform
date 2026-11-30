@@ -3,14 +3,17 @@ import io
 import tempfile
 from pathlib import Path
 
+import auth
 import lib
 import pandas as pd
 import streamlit as st
 
+from insightflow.auth import roles
 from insightflow.ingest.gate import check
 from insightflow.ingest.source_specs import BY_FILE
 from insightflow.pipeline.run import run_pipeline
 
+v = auth.require("upload")
 lib.page_header("Upload a month", "Add the next month's source reports. Each file goes through the pre-load gate, "
                                   "then the full pipeline runs: bronze → silver → gold → 59 checks → reconciliation.")
 
@@ -47,10 +50,13 @@ if files:
                 status.update(label="Pipeline failed", state="error")
                 st.error(str(e))
                 st.stop()
+            with lib.as_app() as conn:
+                roles.log_event(conn, v.email, v.role, "upload", {"files": [f.name for f in files],
+                                                                "run_id": str(res.run_id), "status": res.status})
             status.update(label=f"Pipeline {res.status}", state="complete" if res.status == "succeeded" else "error")
         st.dataframe(pd.DataFrame([{"file": x.file_name, "result": x.status, "rows loaded": x.rows_loaded,
                                     "gate": x.gate.status if x.gate else "-"} for x in res.files]),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
         if res.dq:
             st.success(res.dq.line())
         if res.recon:

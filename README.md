@@ -14,7 +14,10 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**M0–M4 done. M5 (Google sign-in, roles, CI) is next.**
+**M0–M5 done. M6 (hosted demo on Supabase + Streamlit Community Cloud, interview pack) is next.**
+
+- **Sign-in and roles:** Google sign-in; reviewer / preparer / owner, enforced in the UI, in each page, and by database roles. The app can't change data or edit its own audit trail. See [docs/auth-and-sharing.md](docs/auth-and-sharing.md).
+- **CI:** every push rebuilds everything from scratch, runs all checks and tests, and requires the benchmark to pass 38 of 38.
 
 **The app** (`make app`, then open http://localhost:8501) has these pages:
 

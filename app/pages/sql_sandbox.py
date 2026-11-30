@@ -38,7 +38,7 @@ if st.button("Run", type="primary"):
     try:
         df = lib.run_read_only(lib.single_select(sql_text))
         st.caption(f"{len(df):,} row(s)" + (" (limit reached)" if len(df) == lib.SANDBOX_ROW_LIMIT else ""))
-        st.dataframe(df, hide_index=True, use_container_width=True)
+        st.dataframe(df, hide_index=True, width="stretch")
     except ValueError as e:
         st.warning(str(e))
     except psycopg.errors.InsufficientPrivilege:
@@ -52,4 +52,4 @@ with st.expander("Gold tables and columns"):
     st.dataframe(lib.query("""SELECT table_name AS table, string_agg(column_name, ', ' ORDER BY ordinal_position)
                                      AS columns
                               FROM information_schema.columns WHERE table_schema = 'gold'
-                              GROUP BY table_name ORDER BY table_name"""), hide_index=True, use_container_width=True)
+                              GROUP BY table_name ORDER BY table_name"""), hide_index=True, width="stretch")

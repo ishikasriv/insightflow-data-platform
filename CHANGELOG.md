@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-11-30: M5 complete (sign-in, roles, audit, CI)
+- **Google sign-in** (`app/auth.py`): Streamlit `st.login("google")` / `st.user` / `st.logout` when `[auth]` secrets exist. Otherwise local mode, labelled in the sidebar, with the role from `INSIGHTFLOW_ROLE`.
+- **Roles** (`src/insightflow/auth/roles.py`): reviewer / preparer / owner.
+  - Provisioning on first sign-in (`OWNER_EMAILS` become owners).
+  - Owner-only role management with guards: the only owner can't demote or remove themselves, and e-mails are validated.
+  - Events in `audit.app_events`.
+- **App gating:**
+  - Upload appears only for preparers and owners.
+  - The new **Users & activity** page (owners) shows users, role changes, the app activity log and metric query log.
+  - Reconciliation acknowledge and approve are hidden for reviewers, with a read-only notice.
+  - Pages re-check roles themselves.
+- **Database guard** (migration 007): the app reads in read-only transactions as `if_app` and writes as `if_app`. `if_app` can read the layers, insert audit and approvals, update acknowledgements and manage users, but **can't change data or update/delete the audit trail**.
+- **CI** (`.github/workflows/ci.yml`): fresh Postgres 17 → lint → migrations → generate → pipeline → tests → Sep load → benchmark → dbt docs → artifacts; plus a gitleaks secret scan. The same sequence was run locally on a fresh database: **99.4% quality, benchmark 38 of 38**.
+- **Tests:** 75 passing. New:
+  - roles: provisioning, guards, the permission matrix
+  - the database guard: the app role can't insert into gold, tamper with or delete audit rows, create tables or overwrite reconciliation values; the read-only role is gold-only
+  - the app as a reviewer (read-only) and as an owner (Admin page)
+- Replaced the deprecated `use_container_width` with `width="stretch"`.
+- **Docs:** `docs/auth-and-sharing.md` (roles, enforcement and the Google OAuth setup steps); `.streamlit/secrets.toml.example`; DEC-016 and DEC-017.
+- **Not done yet:**
+  - a real Google sign-in (needs your Google Cloud OAuth client)
+  - the first CI run on GitHub (needs the repo pushed)
+
 ## 2026-11-30: M4 complete (Streamlit app)
 - **`app/`:** 9 pages: Home, Metrics, Reconciliation, SQL sandbox, Layers & lineage, Data quality, Profiling, Pipeline runs, Upload a month. Shared helpers are in `app/lib.py` (a connection pool, and read-only execution as `if_readonly` with a timeout). The theme is in `.streamlit/config.toml`; `make app` starts it.
 - **Metrics page:** a KPI with a coloured change, a chart and table, the receipt, the runnable SQL (with a copy button) plus the parameterised form, and **Run it yourself**, which re-executes the SQL as `if_readonly` and checks every value matches.

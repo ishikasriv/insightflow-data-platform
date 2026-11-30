@@ -56,7 +56,7 @@ for col, layer, table in ((c1, "bronze", source), (c2, "silver", pairs[source]))
             st.caption("No profile yet.")
             continue
         df["patterns"] = df.patterns.map(merge_patterns)
-        st.dataframe(df, hide_index=True, use_container_width=True)
+        st.dataframe(df, hide_index=True, width="stretch")
 
 st.caption("Patterns: iso_date = YYYY-MM-DD · dd/mm/yyyy = UK slash dates (converted in silver) · currency_text = "
            "values like \"£1,234.50\" (converted in silver) · plain_number · text · empty.")

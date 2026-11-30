@@ -30,20 +30,40 @@ def pool() -> ConnectionPool:
 
 
 def query(sql: str, params: dict | tuple | None = None) -> pd.DataFrame:
-    with pool().connection() as conn:
+    """Read-only query as the app's database role (if_app): it can read the layers but change nothing."""
+    with pool().connection() as conn, conn.transaction():
+        conn.execute("SET TRANSACTION READ ONLY")
+        conn.execute("SET LOCAL ROLE if_app")
         cur = conn.execute(sql, params)
         cols = [d.name for d in cur.description]
         return pd.DataFrame(cur.fetchall(), columns=cols)
 
 
 def scalar(sql: str, params=None):
+    df = query(sql, params)
+    return None if df.empty else df.iat[0, 0]
+
+
+@contextlib.contextmanager
+def as_app():
+    """A connection acting as if_app for the app's few writes (audit events, acknowledgements,
+    approvals, users) and for metric queries. The role is reset before the connection goes back."""
     with pool().connection() as conn:
-        row = conn.execute(sql, params).fetchone()
-        return row[0] if row else None
+        conn.execute("SET ROLE if_app")
+        conn.commit()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.execute("RESET ROLE")
+            conn.commit()
 
 
 def user() -> str:
-    """Signed-in user (M5 adds Google sign-in); locally the OS user."""
+    """Local-mode user name (the OS user); with Google sign-in, see auth.viewer()."""
     return os.environ.get("INSIGHTFLOW_USER") or current_user()
 
 

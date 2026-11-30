@@ -36,7 +36,7 @@ st.subheader("Checks")
 show = st.segmented_control("Show", ["Not passing", "All"], default="Not passing")
 view = res if show == "All" else res[res.status != "pass"]
 st.dataframe(view[["status", "severity", "layer", "kind", "check", "model", "column_name", "failures"]],
-             hide_index=True, use_container_width=True)
+             hide_index=True, width="stretch")
 if view.empty:
     st.success("All checks passed.")
 
@@ -47,7 +47,7 @@ if not issues.empty:
     try:
         alias = manifest()["nodes"][uid].get("alias") or pick
         rows = lib.query(f'SELECT * FROM dq_failures."{alias}" LIMIT 200')  # alias from dbt's manifest
-        st.dataframe(rows, hide_index=True, use_container_width=True)
+        st.dataframe(rows, hide_index=True, width="stretch")
     except (KeyError, FileNotFoundError, psycopg.Error) as e:  # e.g. dbt target cleaned
         st.caption(f"Failing rows not available: {e}")
 
@@ -57,11 +57,11 @@ with c1:
     st.markdown("**Quarantined** (couldn't be trusted)")
     q = lib.query("""SELECT source, reason_code, count(*) AS rows FROM silver.slv_quarantine
                      GROUP BY 1, 2 ORDER BY 1, 2""")
-    st.dataframe(q, hide_index=True, use_container_width=True) if not q.empty else st.success("Nothing quarantined.")
+    st.dataframe(q, hide_index=True, width="stretch") if not q.empty else st.success("Nothing quarantined.")
 with c2:
     st.markdown("**Removed** (not errors: duplicates, superseded budget rows)")
     st.dataframe(lib.query("""SELECT source, removal_reason, count(*) AS rows FROM silver.slv_removed_rows
-                              GROUP BY 1, 2 ORDER BY 1, 2"""), hide_index=True, use_container_width=True)
+                              GROUP BY 1, 2 ORDER BY 1, 2"""), hide_index=True, width="stretch")
 
 st.subheader("Repairs made in silver")
 st.caption("Values fixed on the way in, counted from each row's `_dq_flags`.")
@@ -70,4 +70,4 @@ st.dataframe(lib.query("""
     FROM silver.slv_revenue_lines, unnest(_dq_flags) f GROUP BY 1, 2
     UNION ALL SELECT 'margin_report', f, count(*) FROM silver.slv_margin_lines, unnest(_dq_flags) f GROUP BY 1, 2
     UNION ALL SELECT 'expenses_ledger', f, count(*) FROM silver.slv_expense_postings, unnest(_dq_flags) f GROUP BY 1, 2
-    ORDER BY 1, 2"""), hide_index=True, use_container_width=True)
+    ORDER BY 1, 2"""), hide_index=True, width="stretch")

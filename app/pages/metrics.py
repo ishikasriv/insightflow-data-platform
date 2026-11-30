@@ -1,3 +1,4 @@
+import auth
 import lib
 import pandas as pd
 import streamlit as st
@@ -51,9 +52,9 @@ with st.container(border=True):
 key = (metric_id, period, tuple(by), tuple(sorted((k, tuple(v)) for k, v in filters.items())), CMP[cmp_label])
 if go or st.session_state.get("metric_key") != key:
     try:
-        with lib.pool().connection() as conn:
+        with lib.as_app() as conn:
             st.session_state.metric_result = run_metric(conn, metric_id, period, by, filters, CMP[cmp_label],
-                                                        user=lib.user(), log=go)
+                                                        user=auth.viewer().email, log=go)
         st.session_state.metric_error = None
     except (RequestError, ValueError) as e:
         st.session_state.metric_result, st.session_state.metric_error = None, str(e)
@@ -94,7 +95,7 @@ with left:
                 st.line_chart(df, x="month", y="value", height=240)
             else:
                 st.bar_chart(df, x=chart_x, y="value", height=240, horizontal=True)
-        st.dataframe(df.drop(columns=["value"]), hide_index=True, use_container_width=True)
+        st.dataframe(df.drop(columns=["value"]), hide_index=True, width="stretch")
 
 with right, st.container(border=True):
     st.markdown("**Receipt**")
@@ -141,4 +142,4 @@ for purpose, same, out in st.session_state.get("ryo", []):
     (st.success if same else st.error)(
         f"{purpose.capitalize()}: {'✓ matches the number above' if same else '✗ does NOT match'} "
         f"({len(out)} row{'s' if len(out) != 1 else ''}, run as role `if_readonly`, which can read gold only).")
-    st.dataframe(out, hide_index=True, use_container_width=True)
+    st.dataframe(out, hide_index=True, width="stretch")

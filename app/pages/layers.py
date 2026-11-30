@@ -14,7 +14,7 @@ with tab_graph:
     st.caption("Built from dbt's manifest: each arrow means \"is built from\". Bronze is loaded by the Python "
                "loader; everything to the right is built by dbt and tested on every run.")
     try:
-        st.graphviz_chart(dot(), use_container_width=True)
+        st.graphviz_chart(dot(), width="stretch")
     except FileNotFoundError:
         st.info("Run the pipeline once to generate the lineage (dbt manifest).")
 
@@ -34,7 +34,7 @@ with tab_browse:
         comment = lib.scalar("SELECT obj_description(%s::regclass, 'pg_class')", (f'"{layer}"."{name}"',))
         st.markdown(f"**{layer}.{name}** · {n:,} rows" + (f" · {comment}" if comment else ""))
         st.dataframe(lib.query(f'SELECT * FROM "{layer}"."{name}" LIMIT 200'), hide_index=True,
-                     use_container_width=True)
+                     width="stretch")
         st.caption("First 200 rows. Columns starting with _ are lineage/quality metadata.")
 
 with tab_trace:
@@ -62,11 +62,11 @@ with tab_trace:
             st.warning(f"No invoice line {inv} found.")
         else:
             st.markdown("**Gold** · `gold.fct_sales_line` (what metrics read)")
-            st.dataframe(gold, hide_index=True, use_container_width=True)
+            st.dataframe(gold, hide_index=True, width="stretch")
             st.markdown("**Silver** · `silver.slv_revenue_lines` (typed; repairs listed in `_dq_flags`)")
-            st.dataframe(silver, hide_index=True, use_container_width=True)
+            st.dataframe(silver, hide_index=True, width="stretch")
             st.markdown("**Bronze** · `bronze.revenue_invoices` (raw text, exactly as the owner sent it)")
-            st.dataframe(bronze, hide_index=True, use_container_width=True)
+            st.dataframe(bronze, hide_index=True, width="stretch")
             if len(bronze) > 1:
                 st.info(f"This line appears {len(bronze)} times in bronze (same `_row_hash`): an exact duplicate. "
                         "Silver keeps the first copy; the rest are listed in `silver.slv_removed_rows`.")

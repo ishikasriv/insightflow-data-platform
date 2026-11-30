@@ -132,6 +132,33 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   - **Results:** stored in `ops.benchmark_runs` and `evaluation/results/latest.json`.
 - **Known limit:** the same author wrote both sides. Mitigations: definitions written first, planted scenarios, and hand-checked anchors (to do). This is stated openly.
 
+## DEC-016: Roles enforced in three layers; the app runs as a limited database role
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M5)
+- **What:**
+  - **Roles:** reviewer < preparer < owner, checked in navigation, again in each page, and by the database.
+  - **App reads** happen in a read-only transaction as `if_app`.
+  - **App writes** (audit events, acknowledgements, approvals, users) also run as `if_app`, which can't modify data or the audit trail.
+  - **Pipeline runs** (Upload) are offered only to preparers and owners.
+  - **Provisioning:** first sign-in creates a reviewer, or an owner if listed in `OWNER_EMAILS`.
+  - **Local mode** (no `[auth]` secrets) is labelled in the sidebar.
+- **Why:** an interview demo will be opened by strangers. Read-only by default, with a database that refuses what the UI should never do, is the honest version of "secure".
+- **Trade-off:** one database login for the whole app, with roles switched per query. Per-user database logins or row-level security would come with multi-tenancy (see `docs/scaling.md`, M6).
+
+## DEC-017: CI rebuilds everything from scratch on every push
+- **Date:** 2026-11-30 · **Status:** ✅ Written (M5). Verified locally with the same commands on a fresh database; the first GitHub run is pending the push.
+- **What:** GitHub Actions on a Postgres 17 service container:
+  1. lint
+  2. migrations
+  3. generate data
+  4. pipeline (59 checks)
+  5. all tests
+  6. load Sep 2026
+  7. benchmark (38/38 expected)
+  8. dbt docs
+
+  Results and the lineage site are uploaded as artifacts. A gitleaks secret scan runs too.
+- **Why:** "confidence" should be re-proven by a machine on every change, not claimed once.
+
 ## DEC-008: Confidence is three measured numbers
 - **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
 - **What:**

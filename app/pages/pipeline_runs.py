@@ -15,7 +15,7 @@ runs = lib.query("""SELECT to_char(r.started_at, 'YYYY-MM-DD HH24:MI') AS starte
                            coalesce(sum(b.rows_loaded), 0) AS "rows loaded", r.notes, r.run_id
                     FROM ops.pipeline_runs r LEFT JOIN ops.load_batches b ON b.run_id = r.run_id
                     GROUP BY r.run_id ORDER BY r.started_at DESC LIMIT 50""")
-st.dataframe(runs.drop(columns=["run_id"]), hide_index=True, use_container_width=True)
+st.dataframe(runs.drop(columns=["run_id"]), hide_index=True, width="stretch")
 
 st.subheader("Files and gate results")
 batches = lib.query("""SELECT to_char(loaded_at, 'YYYY-MM-DD HH24:MI') AS at, file_name, source, status, gate_status,

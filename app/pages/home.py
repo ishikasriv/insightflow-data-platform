@@ -70,4 +70,4 @@ st.dataframe(lib.query("""
     SELECT file_name AS file, source, gate_status AS gate, rows_loaded AS rows, period_min AS "from",
            period_max AS "to", to_char(loaded_at, 'YYYY-MM-DD HH24:MI') AS loaded
     FROM ops.load_batches WHERE status = 'loaded' ORDER BY loaded_at DESC, file_name"""),
-    hide_index=True, use_container_width=True)
+    hide_index=True, width="stretch")
