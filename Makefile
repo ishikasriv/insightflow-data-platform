@@ -9,7 +9,7 @@ SHELL := env PATH=$(PATH) /bin/bash
 
 IF := uv run insightflow
 
-.PHONY: setup doctor db-init generate load pipeline dq-report lineage docs status test lint
+.PHONY: setup doctor db-init generate load pipeline dq-report benchmark metric-demo lineage docs status test lint
 
 # dbt's profile reads the database user from IF_DB_USER (the pipeline sets it from DATABASE_URL).
 export IF_DB_USER ?= $(USER)
@@ -38,6 +38,12 @@ pipeline:         ## Load data/sources, rebuild silver/gold with dbt, record DQ 
 
 dq-report:        ## Data-quality report for the latest pipeline run
 	$(IF) dq-report
+
+benchmark:        ## Check every metric case against the independent ground truth (data/sources)
+	$(IF) benchmark --data data/sources
+
+metric-demo:      ## Example: net revenue vs budget by region, with receipt and runnable SQL
+	$(IF) metric NET_REVENUE --period latest --by region --compare target
 
 lineage:          ## Regenerate docs/lineage.md from the dbt manifest
 	$(IF) lineage

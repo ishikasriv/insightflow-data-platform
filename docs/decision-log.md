@@ -107,6 +107,31 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
 - **Why:** the "show the SQL" feature is for finance users. `WHERE region = 'EMEA'` is verifiable by a human; `WHERE region_key = 3` isn't. At this size there's no performance cost.
 - **Trade-off:** renaming a region would need a data fix. Surrogate keys and slowly changing dimensions are listed in `docs/scaling.md` (M6) as the path at scale.
 
+## DEC-014: Metric layer compiles to one SQL statement, shown to the user
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M3)
+- **What:**
+  - Metrics are defined once in `metrics/catalogue.yml` using closed formula types.
+  - Each request compiles to one parameterised statement on gold, run read-only with a timeout.
+  - The user sees the statement plus a runnable copy (values inlined) that returns the same number in psql.
+  - The breakdown and the total are separate statements, both shown in the receipt.
+- **Alternatives:**
+  - dbt metrics / a semantic-layer product (MetricFlow, Cube): more capability, but another service and less transparent SQL for a demo.
+  - Pre-computed metric tables: fast, but you can't show the exact query behind an arbitrary slice.
+- **Why:** "show me the SQL" is how a finance user validates a number. One readable statement over a star schema with natural keys is something they can follow.
+- **Trade-off:** each request hits the database; caching is in the scale plan.
+
+## DEC-015: Benchmark method for "confidence"
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M3)
+- **What:**
+  - **Ground truth:** pure Python on the raw files (no shared code), written from `docs/metric-layer.md`.
+  - **Cases:** explicit periods, in `evaluation/metric_cases.yaml`.
+  - **Tolerances:** £0.005 and 1e-7.
+  - **Data check:** sha256 alignment of the files loaded vs the files read.
+  - **Unavailable data:** skipped cases are reported as skipped.
+  - **Negative control:** a 1p sabotage test.
+  - **Results:** stored in `ops.benchmark_runs` and `evaluation/results/latest.json`.
+- **Known limit:** the same author wrote both sides. Mitigations: definitions written first, planted scenarios, and hand-checked anchors (to do). This is stated openly.
+
 ## DEC-008: Confidence is three measured numbers
 - **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
 - **What:**

@@ -1,0 +1,257 @@
+# Governed metric catalogue. The ONLY place metric logic is defined.
+#
+# Every number the platform shows is computed from a metric here, compiled to one SQL
+# statement against the gold layer (src/insightflow/metrics/compiler.py). Formula types are
+# a closed set; there is no free-form SQL and (later) the AI can only pick metrics, never write them:
+#   aggregate   sum | avg | count_rows | count_distinct of a gold fact column, optional `where`
+#   ratio       numerator / denominator, as a ratio of totals (never an average of ratios)
+#   difference  a - b
+# `target` links an actual metric to its budget metric (comparisons with budget are only
+# allowed on dimensions both share: month and region).
+# Changing this file creates a new catalogue version (ops.metric_catalogue_versions) on next use.
+
+facts:
+  fct_sales_line:
+    description: Invoice lines from the revenue report
+    source_file: revenue_invoices.csv
+    month_column: month_start
+    dimensions: {region: region, product: product, category: category, channel: channel, customer: customer_id}
+  fct_margin_line:
+    description: Invoice lines from the margin report
+    source_file: margin_report.csv
+    month_column: month_start
+    dimensions: {region: region, product: product, category: category}
+  fct_operations_monthly:
+    description: Monthly warehouse operations
+    source_file: operations_monthly.csv
+    month_column: month_start
+    dimensions: {region: region, warehouse: warehouse}
+  fct_expense:
+    description: Expense postings
+    source_file: expenses_ledger.csv
+    month_column: month_start
+    dimensions: {region: region, department: department, expense_category: expense_category}
+  fct_budget_monthly:
+    description: Monthly budget by region and line
+    source_file: budget_fy.csv
+    month_column: month_start
+    dimensions: {region: region, budget_line: budget_line}
+
+metrics:
+  # --- Revenue report ---------------------------------------------------------------
+  - id: NET_REVENUE
+    name: Net revenue
+    description: Invoiced sales after discounts, from the revenue report.
+    type: aggregate
+    fact: fct_sales_line
+    agg: sum
+    column: net_sales
+    format: currency
+    direction: up
+    target: BUDGET_REVENUE
+  - id: GROSS_SALES
+    name: Gross sales
+    description: Invoiced sales before discounts.
+    type: aggregate
+    fact: fct_sales_line
+    agg: sum
+    column: gross_sales
+    format: currency
+    direction: up
+  - id: DISCOUNTS
+    name: Discounts
+    description: Discounts given on invoices.
+    type: aggregate
+    fact: fct_sales_line
+    agg: sum
+    column: discount
+    format: currency
+    direction: down
+  - id: DISCOUNT_RATE
+    name: Discount rate
+    description: Discounts as a share of gross sales (ratio of totals).
+    type: ratio
+    numerator: DISCOUNTS
+    denominator: GROSS_SALES
+    format: percent
+    direction: down
+  - id: UNITS_SOLD
+    name: Units sold
+    description: Quantity invoiced.
+    type: aggregate
+    fact: fct_sales_line
+    agg: sum
+    column: quantity
+    format: number
+    direction: up
+  - id: ACTIVE_CUSTOMERS
+    name: Active customers
+    description: Distinct customers with at least one invoice in the period.
+    type: aggregate
+    fact: fct_sales_line
+    agg: count_distinct
+    column: customer_id
+    format: number
+    direction: up
+  - id: INVOICE_LINES
+    name: Invoice lines
+    description: Number of invoice lines.
+    type: aggregate
+    fact: fct_sales_line
+    agg: count_rows
+    format: number
+    direction: up
+  - id: AVG_UNIT_PRICE
+    name: Average unit price
+    description: Simple average of the unit price across invoice lines.
+    type: aggregate
+    fact: fct_sales_line
+    agg: avg
+    column: unit_price
+    format: currency
+    direction: up
+
+  # --- Margin report ----------------------------------------------------------------
+  - id: MARGIN_NET_SALES
+    name: Net sales (margin report)
+    description: Net sales as recorded in the margin report (the base for margin metrics).
+    type: aggregate
+    fact: fct_margin_line
+    agg: sum
+    column: net_sales
+    format: currency
+    direction: up
+  - id: COGS
+    name: Cost of goods sold
+    description: Cost of goods sold, from the margin report.
+    type: aggregate
+    fact: fct_margin_line
+    agg: sum
+    column: cogs
+    format: currency
+    direction: down
+    target: BUDGET_COGS
+  - id: GROSS_PROFIT
+    name: Gross profit
+    description: Margin-report net sales minus cost of goods sold.
+    type: difference
+    a: MARGIN_NET_SALES
+    b: COGS
+    format: currency
+    direction: up
+  - id: GROSS_MARGIN_PCT
+    name: Gross margin %
+    description: Gross profit as a share of margin-report net sales (ratio of totals).
+    type: ratio
+    numerator: GROSS_PROFIT
+    denominator: MARGIN_NET_SALES
+    format: percent
+    direction: up
+
+  # --- Expenses ---------------------------------------------------------------------
+  - id: OPEX
+    name: Operating expenses
+    description: All posted operating expenses.
+    type: aggregate
+    fact: fct_expense
+    agg: sum
+    column: amount
+    format: currency
+    direction: down
+    target: BUDGET_OPEX
+  - id: FREIGHT_EXPENSE
+    name: Freight expense
+    description: Operating expenses in the Freight category.
+    type: aggregate
+    fact: fct_expense
+    agg: sum
+    column: amount
+    where: [{dimension: expense_category, values: [Freight]}]
+    format: currency
+    direction: down
+  - id: OPEX_PCT_REVENUE
+    name: Opex % of revenue
+    description: Operating expenses as a share of net revenue (ratio of totals; by month and region only).
+    type: ratio
+    numerator: OPEX
+    denominator: NET_REVENUE
+    format: percent
+    direction: down
+
+  # --- Operations -------------------------------------------------------------------
+  - id: ORDERS_RECEIVED
+    name: Orders received
+    description: Customer orders received by warehouses.
+    type: aggregate
+    fact: fct_operations_monthly
+    agg: sum
+    column: orders_received
+    format: number
+    direction: up
+  - id: ORDERS_SHIPPED
+    name: Orders shipped
+    description: Orders shipped by warehouses.
+    type: aggregate
+    fact: fct_operations_monthly
+    agg: sum
+    column: orders_shipped
+    format: number
+    direction: up
+  - id: ORDERS_SHIPPED_ON_TIME
+    name: Orders shipped on time
+    description: Orders shipped within the promised time.
+    type: aggregate
+    fact: fct_operations_monthly
+    agg: sum
+    column: shipped_on_time
+    format: number
+    direction: up
+  - id: ON_TIME_RATE
+    name: On-time shipping rate
+    description: Orders shipped on time as a share of orders shipped (ratio of totals).
+    type: ratio
+    numerator: ORDERS_SHIPPED_ON_TIME
+    denominator: ORDERS_SHIPPED
+    format: percent
+    direction: up
+  - id: AVG_HEADCOUNT
+    name: Average warehouse headcount
+    description: Average of month-end warehouse headcount snapshots (headcount is never summed across months).
+    type: aggregate
+    fact: fct_operations_monthly
+    agg: avg
+    column: headcount
+    format: number
+    direction: up
+
+  # --- Budget -----------------------------------------------------------------------
+  - id: BUDGET_REVENUE
+    name: Budget revenue
+    description: Planned net revenue.
+    type: aggregate
+    fact: fct_budget_monthly
+    agg: sum
+    column: amount
+    where: [{dimension: budget_line, values: [Revenue]}]
+    format: currency
+    direction: up
+  - id: BUDGET_COGS
+    name: Budget COGS
+    description: Planned cost of goods sold.
+    type: aggregate
+    fact: fct_budget_monthly
+    agg: sum
+    column: amount
+    where: [{dimension: budget_line, values: [COGS]}]
+    format: currency
+    direction: down
+  - id: BUDGET_OPEX
+    name: Budget opex
+    description: Planned operating expenses.
+    type: aggregate
+    fact: fct_budget_monthly
+    agg: sum
+    column: amount
+    where: [{dimension: budget_line, values: [Opex]}]
+    format: currency
+    direction: down

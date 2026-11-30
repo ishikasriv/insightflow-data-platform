@@ -14,15 +14,21 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**M0–M2 done. M3 (metric layer with visible SQL and the confidence benchmark) is next.**
+**M0–M3 done. M4 (the Streamlit app) is next.**
 
 - **Bronze:** raw rows exactly as received, with lineage, behind a pre-load gate; every column profiled.
 - **Silver:** typed and cleaned. Every repair is flagged on its row; bad rows are quarantined with a reason; duplicates and superseded budget rows are set aside. **Nothing is silently dropped:** bronze = silver + quarantine + removed, checked every run.
 - **Gold:** a star schema (fiscal calendar from July plus 8 dimensions and 5 fact tables) and a cross-report reconciliation.
 - **59 data-quality checks** with results stored per run and a quality score. Current: **99.4%, 58 of 59 passed**. The 1 warning is the planted £49k APAC reconciliation gap in Aug 2026.
-- **Tests:** 35 passing (unit, plus end-to-end runs on throwaway databases).
+- **Metric layer:** 23 governed metrics, each compiled to **one parameterised SQL statement on gold**. Every result has a receipt and a runnable copy of its SQL that gives the same number in psql. Every query is logged.
+- **Confidence:** **100% metric accuracy (35 of 35 cases)** against an independent pure-Python calculation on the raw files. A negative-control test proves the benchmark catches a 1p error.
+- **Tests:** 53 passing (unit, plus end-to-end runs on throwaway databases).
 
-See [docs/data-quality.md](docs/data-quality.md) for every check and [docs/lineage.md](docs/lineage.md) for the lineage diagram.
+Read more:
+- [docs/confidence.md](docs/confidence.md): how we know the numbers are right
+- [docs/metric-layer.md](docs/metric-layer.md): metric definitions and compiler rules
+- [docs/data-quality.md](docs/data-quality.md): every check
+- [docs/lineage.md](docs/lineage.md): the lineage diagram
 
 ## The sample company and its data
 Harbourline Components Ltd (fictional). Each month, five owners send a row-level report:
@@ -75,6 +81,9 @@ Run from this folder. Postgres.app must be open.
 | `make load` | Loads `data/sources/` into bronze only: gate → raw rows with lineage → column profiles |
 | `make pipeline` | The full run: load → dbt builds silver and gold → 59 checks → results, quality score and reconciliation stored |
 | `make dq-report` | Data-quality report for the latest run: score, checks by layer, set-aside rows, open differences |
+| `make benchmark` | Checks every metric case against the independent calculation; stores the result |
+| `make metric-demo` | Net revenue vs budget by region for the latest month, with receipt and runnable SQL |
+| `uv run insightflow metric <ID> --period … --by … --filter … --compare …` | Any metric, any slice (see [docs/metric-layer.md](docs/metric-layer.md)) |
 | `make docs` | Interactive dbt documentation with the lineage graph at http://localhost:8080 |
 | `make lineage` | Regenerates `docs/lineage.md` from dbt |
 | `make status` | Bronze row counts and the latest load batches |

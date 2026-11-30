@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-11-30: M3 complete (metric layer, visible SQL, confidence benchmark)
+- **`metrics/catalogue.yml`:** 23 governed metrics over 5 gold facts, using a closed set of formula types (aggregate, ratio, difference) and budget targets. Validated with pydantic: unknown facts and parts, cycles, non-budget targets and unknown types are rejected. Content-versioned in `ops.metric_catalogue_versions`.
+- **`metrics/periods.py`:** months, ranges, Q1 FY27, FY26, fytd, latest, current/last quarter, last 12 months. Fiscal year from July; resolved dates always shown.
+- **`metrics/compiler.py`:** one parameterised SQL statement per request.
+  - Identifiers come only from the catalogue; values are bound.
+  - Ratio of totals with NULLIF.
+  - Comparisons: prior period, prior year and target, with month keys aligned.
+  - Budget comparisons only by month and region.
+  - Plain-English refusals.
+- **`metrics/service.py`:** read-only execution with a timeout; a receipt (definition, formula and components, gold tables, source files, period, filters, comparison, rows used, SQL plus runnable SQL, catalogue version, pipeline run, quality score); `audit.query_log`.
+- **CLI:** `insightflow metric …` and `insightflow benchmark`; Make targets `benchmark` and `metric-demo`.
+- **Migration 006:** `ops.benchmark_runs`.
+- **Confidence benchmark:**
+  - `evaluation/ground_truth.py` is pure Python on the raw CSVs, with no shared code.
+  - 38 cases in `evaluation/metric_cases.yaml`.
+  - The benchmark refuses to run if the database holds different files.
+  - **Local result: 100%, 35 of 35 cases (186 values), 3 skipped** until Sep 2026 is loaded. **In tests with Sep loaded: 38 of 38.**
+- **Checked by hand:** the runnable SQL pasted into psql returns the identical value (£707,951.16, 426 rows for Aug 2026 net revenue).
+- **Tests:** 53 passing. New:
+  - unit tests for the catalogue, periods, compiler safety rules (injection, budget by product refused) and formatting
+  - integration tests: the benchmark incl. Sep, mismatched-data refusal, planted scenarios, "run it yourself" as `if_readonly` (bronze access refused), audit log, idempotent re-runs, and a **negative control: 1p of sabotage in gold fails the benchmark**
+- **Corrected expectation:** APAC freight in Aug–Sep 2026 is +76.5% year on year, not 2.3×. Each posting is ×2.3, but the number of postings varies.
+- **Docs:** `docs/metric-layer.md`, `docs/confidence.md`, DEC-014 and DEC-015.
+
 ## 2026-11-30: M2 complete (silver, gold, data quality, reconciliation)
 - **Migration 005:** SQL parsing functions `silver.parse_date_mixed`, `silver.parse_money`, `is_dmy_date` and `is_currency_text`. They return NULL instead of erroring.
 - **dbt project** (`dbt/insightflow`, no external packages):
