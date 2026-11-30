@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-11-30: M4 complete (Streamlit app)
+- **`app/`:** 9 pages: Home, Metrics, Reconciliation, SQL sandbox, Layers & lineage, Data quality, Profiling, Pipeline runs, Upload a month. Shared helpers are in `app/lib.py` (a connection pool, and read-only execution as `if_readonly` with a timeout). The theme is in `.streamlit/config.toml`; `make app` starts it.
+- **Metrics page:** a KPI with a coloured change, a chart and table, the receipt, the runnable SQL (with a copy button) plus the parameterised form, and **Run it yourself**, which re-executes the SQL as `if_readonly` and checks every value matches.
+- **Reconciliation:** acknowledge with a reason (at least 10 characters); month-end sign-off writes to `audit.approvals`, and the database CHECK constraint enforces the reason.
+- **SQL sandbox:** single SELECT/WITH only; the read-only gold role is the real guard; 5 s timeout; 1,000 rows.
+- **Layers:** the dbt lineage graph (Graphviz, from the manifest), a table browser, and tracing one invoice line through gold → silver (with repairs) → bronze (raw, file + row number, duplicates).
+- **Tests:** 15 headless app tests (Streamlit AppTest) on a throwaway database:
+  - every page renders
+  - the tiles show the right values
+  - the Metrics value is £707,951.16 and Run it yourself matches
+  - budget-by-product is refused
+  - the sandbox refuses bronze and DELETE
+  - sign-off without a reason is blocked
+  - regression tests for two display bugs
+- **68 tests passing**; lint now also covers `app/` and `evaluation/`.
+- **Found by looking at the app in a browser and fixed:**
+  - a caption showing "pandas…iLocIndexer object" (a column named `at`)
+  - a green up-arrow on a −7.7% variance (Streamlit reads the arrow from an ASCII "-", not "−")
+  - a pandas `.flags` name clash on the Layers page
+  - Decimal values in the reconciliation chart
+- **Not yet done in the browser:** the September upload through the file picker. The same pipeline path is covered by the end-to-end tests, and the Upload page renders and runs the gate.
+
 ## 2026-11-30: M3 complete (metric layer, visible SQL, confidence benchmark)
 - **`metrics/catalogue.yml`:** 23 governed metrics over 5 gold facts, using a closed set of formula types (aggregate, ratio, difference) and budget targets. Validated with pydantic: unknown facts and parts, cycles, non-budget targets and unknown types are rejected. Content-versioned in `ops.metric_catalogue_versions`.
 - **`metrics/periods.py`:** months, ranges, Q1 FY27, FY26, fytd, latest, current/last quarter, last 12 months. Fiscal year from July; resolved dates always shown.

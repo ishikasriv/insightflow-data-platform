@@ -9,7 +9,7 @@ SHELL := env PATH=$(PATH) /bin/bash
 
 IF := uv run insightflow
 
-.PHONY: setup doctor db-init generate load pipeline dq-report benchmark metric-demo lineage docs status test lint
+.PHONY: setup doctor db-init generate load pipeline dq-report benchmark metric-demo app lineage docs status test lint
 
 # dbt's profile reads the database user from IF_DB_USER (the pipeline sets it from DATABASE_URL).
 export IF_DB_USER ?= $(USER)
@@ -45,6 +45,9 @@ benchmark:        ## Check every metric case against the independent ground trut
 metric-demo:      ## Example: net revenue vs budget by region, with receipt and runnable SQL
 	$(IF) metric NET_REVENUE --period latest --by region --compare target
 
+app:              ## Start the Streamlit app at http://localhost:8501
+	uv run streamlit run app/streamlit_app.py --server.port 8501
+
 lineage:          ## Regenerate docs/lineage.md from the dbt manifest
 	$(IF) lineage
 
@@ -58,4 +61,4 @@ test:             ## Run the test suite (integration tests need Postgres)
 	uv run pytest -q
 
 lint:
-	uv run ruff check src tests
+	uv run ruff check src tests evaluation app

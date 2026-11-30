@@ -14,7 +14,21 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**M0–M3 done. M4 (the Streamlit app) is next.**
+**M0–M4 done. M5 (Google sign-in, roles, CI) is next.**
+
+**The app** (`make app`, then open http://localhost:8501) has these pages:
+
+| Page | What it shows |
+|---|---|
+| **Home** | Three confidence tiles (metric accuracy, data-quality score, open differences) and row counts per layer |
+| **Metrics** | Pick a metric, period, breakdown, filters and comparison. You get the number, a chart, the receipt, the SQL behind it, and **Run it yourself**, which re-runs that SQL as a read-only role and confirms it matches |
+| **Reconciliation** | Differences between the revenue and margin reports; acknowledge them with a reason; month-end sign-off (a reason is required while differences are open) |
+| **SQL sandbox** | Query gold directly: read-only, gold only, 5 s and 1,000-row limits |
+| **Layers & lineage** | The dbt lineage graph; browse any table; trace one invoice line from gold back to its raw bronze row and file |
+| **Data quality** | All 59 checks, failing rows, quarantine, repairs |
+| **Profiling** | Bronze vs silver, column by column |
+| **Pipeline runs** | Every run, with gate findings per file |
+| **Upload a month** | Gate preview, then the full pipeline |
 
 - **Bronze:** raw rows exactly as received, with lineage, behind a pre-load gate; every column profiled.
 - **Silver:** typed and cleaned. Every repair is flagged on its row; bad rows are quarantined with a reason; duplicates and superseded budget rows are set aside. **Nothing is silently dropped:** bronze = silver + quarantine + removed, checked every run.
@@ -81,6 +95,7 @@ Run from this folder. Postgres.app must be open.
 | `make load` | Loads `data/sources/` into bronze only: gate → raw rows with lineage → column profiles |
 | `make pipeline` | The full run: load → dbt builds silver and gold → 59 checks → results, quality score and reconciliation stored |
 | `make dq-report` | Data-quality report for the latest run: score, checks by layer, set-aside rows, open differences |
+| `make app` | The Streamlit app at http://localhost:8501 |
 | `make benchmark` | Checks every metric case against the independent calculation; stores the result |
 | `make metric-demo` | Net revenue vs budget by region for the latest month, with receipt and runnable SQL |
 | `uv run insightflow metric <ID> --period … --by … --filter … --compare …` | Any metric, any slice (see [docs/metric-layer.md](docs/metric-layer.md)) |
