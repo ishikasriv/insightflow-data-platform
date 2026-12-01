@@ -21,7 +21,8 @@ GRANT SELECT ON ALL TABLES IN SCHEMA bronze, silver, dq_failures TO if_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA silver GRANT SELECT ON TABLES TO if_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dq_failures GRANT SELECT ON TABLES TO if_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA bronze GRANT SELECT ON TABLES TO if_app;
-GRANT SELECT ON ALL TABLES IN SCHEMA information_schema TO if_app;
+-- (information_schema is already readable by every role; an explicit grant there needs a superuser,
+--  which the hosted Supabase login is not, so none is made. Amended in M6 before any hosted deploy.)
 
 GRANT SELECT, INSERT ON audit.app_events TO if_app;
 GRANT USAGE ON SEQUENCE audit.app_events_event_id_seq TO if_app;

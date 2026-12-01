@@ -166,3 +166,23 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   2. **DQ pass rate and quality score.**
   3. **Reconciliation status:** open and acknowledged differences.
 - **Why:** it answers "what's the confidence rate?" with evidence. Shown in the app and in CI; never a made-up blended percentage.
+
+## DEC-018: Hosting on Supabase (session pooler) + Streamlit Community Cloud, seeded by GitHub Actions
+- **Date:** 2026-12-01 · **Status:** ✅ Built and rehearsed (M6); the live deploy needs the owner's accounts
+- **What:**
+  - **App:** Streamlit Community Cloud from `main`, Python 3.12, installed from `uv.lock`.
+  - **Database:** Supabase Postgres through the **session pooler** with TLS.
+  - **Seeding:** a manual `seed-hosted.yml` workflow runs migrations, the backfill pipeline and the benchmark.
+  - **Keep-alive:** `keep-alive.yml` reads one row twice a week so the free project doesn't pause.
+  - **Secrets:** each in the platform that uses it (Streamlit secrets, GitHub Actions secrets), never in the repo.
+- **Why the session pooler:** the direct connection is IPv6-only on the free tier. The transaction pooler breaks per-transaction `SET ROLE`, the pipeline's advisory lock and prepared statements.
+- **Alternatives:**
+  - Render or Fly for the app: more control, but not free for always-on.
+  - Neon for Postgres: also fine; Supabase was in the plan and gives a dashboard for browsing tables.
+- **Trade-off:** free tiers sleep and have limited memory. Acceptable for a demo; the move-out path is in `docs/scaling.md`.
+
+## DEC-019: Migration 007 amended once, before any hosted deploy
+- **Date:** 2026-12-01 · **Status:** ✅ Done
+- **What:** migration 007 granted SELECT on `information_schema` to `if_app`. That grant needs a superuser, and Supabase's login isn't one, so the migration failed in the non-superuser rehearsal. The grant was redundant (those views are readable by every role), so it was removed from 007 rather than undone in a new migration. The local database's recorded checksum for 007 was updated to match; CI and Supabase start from scratch.
+- **Also:** migration 008 grants the migrating login membership of `if_pipeline`, `if_app` and `if_readonly`. Since Postgres 16, a non-superuser creating a role gets only the ADMIN option, not the right to `SET ROLE` to it.
+- **Why the exception:** the checksum rule exists to stop silent schema drift on databases that matter. No hosted database existed yet, and the edit removes a no-op. From now on, changes go in new migration files.

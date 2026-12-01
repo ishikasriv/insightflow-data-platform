@@ -17,10 +17,13 @@ SANDBOX_TIMEOUT_MS = 5000
 
 
 def _url() -> str:
-    """Hosted: st.secrets (Streamlit Community Cloud). Locally: DATABASE_URL / .env (no secrets file)."""
+    """Hosted: st.secrets (Streamlit Community Cloud). Locally: DATABASE_URL / .env (no secrets file).
+
+    A secret is also copied into the process environment, so code outside the app (the pipeline and
+    dbt, run by the Upload page) connects to the same database instead of the localhost default."""
     with contextlib.suppress(FileNotFoundError, KeyError):
         if "DATABASE_URL" in st.secrets:
-            return st.secrets["DATABASE_URL"]
+            os.environ["DATABASE_URL"] = st.secrets["DATABASE_URL"]
     return database_url()
 
 
