@@ -25,3 +25,4 @@ evaluation/results/*.json
 # OS / editors
 .DS_Store
 *.swp
+.streamlit/hosted-secrets.toml
