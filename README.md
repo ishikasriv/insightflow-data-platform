@@ -14,7 +14,7 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**M0–M5 done. M6 (hosted demo on Supabase + Streamlit Community Cloud, interview pack) is next.**
+**M0–M5 done. M6 is ready to deploy:** the hosting setup is rehearsed, and the scaling and interview docs are written. The live URL needs your Supabase project, Google OAuth client and Streamlit Cloud app. Steps are in [docs/deployment.md](docs/deployment.md).
 
 - **Sign-in and roles:** Google sign-in; reviewer / preparer / owner, enforced in the UI, in each page, and by database roles. The app can't change data or edit its own audit trail. See [docs/auth-and-sharing.md](docs/auth-and-sharing.md).
 - **CI:** every push rebuilds everything from scratch, runs all checks and tests, and requires the benchmark to pass 38 of 38.
@@ -39,9 +39,13 @@ This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI
 - **59 data-quality checks** with results stored per run and a quality score. Current: **99.4%, 58 of 59 passed**. The 1 warning is the planted £49k APAC reconciliation gap in Aug 2026.
 - **Metric layer:** 23 governed metrics, each compiled to **one parameterised SQL statement on gold**. Every result has a receipt and a runnable copy of its SQL that gives the same number in psql. Every query is logged.
 - **Confidence:** **100% metric accuracy (35 of 35 cases)** against an independent pure-Python calculation on the raw files. A negative-control test proves the benchmark catches a 1p error.
-- **Tests:** 53 passing (unit, plus end-to-end runs on throwaway databases).
+- **Tests:** 75 passing (unit, plus end-to-end runs on throwaway databases).
 
 Read more:
+- [docs/interview-pack.md](docs/interview-pack.md): the story, demo script and answers to likely questions
+- [docs/deployment.md](docs/deployment.md): the hosted demo (Supabase + Streamlit Community Cloud)
+- [docs/scaling.md](docs/scaling.md): what changes as data, users and customers grow
+- [docs/auth-and-sharing.md](docs/auth-and-sharing.md): sign-in, roles and sharing
 - [docs/confidence.md](docs/confidence.md): how we know the numbers are right
 - [docs/metric-layer.md](docs/metric-layer.md): metric definitions and compiler rules
 - [docs/data-quality.md](docs/data-quality.md): every check

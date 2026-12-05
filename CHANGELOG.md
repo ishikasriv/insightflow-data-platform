@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-01: M6 hosting ready (deploy pending your accounts)
+- **Supabase-compatible database setup:**
+  - **Migration 008:** the migrating login is granted membership of the three group roles. Supabase's `postgres` login isn't a superuser, so `SET ROLE` needs it.
+  - **Migration 007 amended:** a superuser-only grant on `information_schema` was removed. It was redundant (DEC-019).
+- **Rehearsal:** a local Postgres where the login has `CREATEROLE` but isn't a superuser, like Supabase. Results:
+  - migrations, backfill pipeline (99.4%, 58 of 59), September load, benchmark **38 of 38**
+  - role checks: `if_app` can't delete audit rows; `if_readonly` can't see `ops`
+  - the full test suite: **75 passed**
+- **Hosted app:**
+  - The database URL from Streamlit secrets is also handed to the pipeline and dbt, so the Upload page writes to the hosted database.
+  - `src/` is put on the path if the host doesn't install the package.
+  - **Upload page:** "Use the sample September 2026 files" generates the demo month in the app, so interviewers don't need files.
+- **Workflows:**
+  - `seed-hosted.yml` (manual): migrations → backfill pipeline → benchmark, against `SUPABASE_DB_URL`.
+  - `keep-alive.yml`: twice a week.
+  - CI actions moved off the deprecated Node 20 versions: checkout v7, setup-uv v10.4.0, upload-artifact v7, gitleaks v3.
+- **Docs:**
+  - `docs/deployment.md`: architecture, steps, limits, rehearsal, rollback.
+  - `docs/scaling.md`: triggers and changes for data, orchestration, users, tenants and governance.
+  - `docs/interview-pack.md`: story, diagram, demo script, answers, numbers.
+  - DEC-018 and DEC-019.
+- **Not done yet:** the live deploy. It needs your Supabase project, `gh secret set SUPABASE_DB_URL`, a Google OAuth client and a Streamlit Cloud app.
+
 ## 2026-11-30: M5 complete (sign-in, roles, audit, CI)
 - **Google sign-in** (`app/auth.py`): Streamlit `st.login("google")` / `st.user` / `st.logout` when `[auth]` secrets exist. Otherwise local mode, labelled in the sidebar, with the role from `INSIGHTFLOW_ROLE`.
 - **Roles** (`src/insightflow/auth/roles.py`): reviewer / preparer / owner.
