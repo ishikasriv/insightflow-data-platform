@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: slv_revenue_lines
+    description: Revenue invoice lines, typed and de-duplicated. Repairs listed in _dq_flags.
+    columns:
+      - name: invoice_no
+        description: Invoice line number; unique once duplicates are removed.
+        data_tests: [unique, not_null]
+      - name: invoice_date
+        data_tests: [not_null]
+      - name: region
+        data_tests:
+          - relationships: {arguments: {to: ref('ref_regions'), field: region}}
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "abs(net_sales - (gross_sales - discount)) <= 0.01"}
+          description: Net sales equal gross sales minus discount (to the penny).
+      - expression_is_true:
+          arguments: {expression: "quantity > 0 and unit_price > 0"}
+  - name: slv_margin_lines
+    description: Margin report lines (net sales and COGS), typed and de-duplicated.
+    columns:
+      - name: invoice_no
+        data_tests: [unique, not_null]
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "cogs >= 0 and cogs <= net_sales * 1.5"}
+          description: COGS is non-negative and not implausibly above net sales.
+  - name: slv_operations_monthly
+    description: Monthly warehouse operations, typed.
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "shipped_on_time <= orders_shipped and orders_shipped <= orders_received"}
+          description: On-time shipments <= shipments <= orders received.
+  - name: slv_expense_postings
+    description: Expense postings, typed; source "category" conformed to expense_category.
+    columns:
+      - name: amount
+        data_tests:
+          - expression_is_true: {arguments: {expression: "amount > 0"}}
+  - name: slv_budget_lines
+    description: Monthly budget by region and line; latest batch wins.
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "amount >= 0"}
+  - name: slv_quarantine
+    description: Rows rejected in silver, with a reason code and the raw values.
+  - name: slv_removed_rows
+    description: Exact duplicates and superseded budget rows left out of silver (not errors).

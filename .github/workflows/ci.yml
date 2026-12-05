@@ -1,0 +1,93 @@
+# CI: on every push and pull request, rebuild everything from scratch on a fresh Postgres and prove it:
+# lint -> migrations -> generate data -> full pipeline (59 data-quality checks) -> tests ->
+# load the Sep 2026 month -> metric benchmark against the independent ground truth (expects 38/38).
+# Fails on any error-severity data-quality check, failing test, or benchmark mismatch.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17          # match the Supabase major version used for the hosted demo (DEC-010)
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/insightflow
+      INSIGHTFLOW_USER: ci
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (locked)
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check src tests evaluation app
+
+      - name: Create database and apply migrations
+        run: uv run insightflow db-init
+
+      - name: Generate the synthetic source reports
+        run: |
+          uv run insightflow generate --out data/sources --through 2026-08
+          uv run insightflow generate --out data/drops/2026-09 --month 2026-09
+
+      - name: Pipeline (backfill) with all data-quality checks
+        run: |
+          uv run insightflow pipeline --dir data/sources --trigger ci
+          uv run insightflow dq-report
+
+      - name: Tests (unit, end-to-end pipeline, metrics, roles, app)
+        run: uv run pytest -q
+
+      - name: Load Sep 2026 and run the metric benchmark (expects every case to pass)
+        run: |
+          uv run insightflow pipeline --dir data/drops/2026-09 --trigger ci
+          uv run insightflow benchmark --data data/sources --data data/drops/2026-09
+
+      - name: dbt docs (lineage site)
+        if: always()
+        run: cd dbt/insightflow && IF_DB_USER=postgres IF_DB_PASSWORD=postgres uv run dbt docs generate --profiles-dir .
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: insightflow-results
+          path: |
+            evaluation/results/latest.json
+            dbt/insightflow/target/run_results.json
+            dbt/insightflow/target/index.html
+            dbt/insightflow/target/manifest.json
+            dbt/insightflow/target/catalog.json
+          if-no-files-found: warn
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

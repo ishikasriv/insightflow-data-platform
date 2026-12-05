@@ -1,0 +1,57 @@
+# Metric benchmark cases. Each case is answered by the platform (metric layer -> SQL on gold)
+# and by evaluation/ground_truth.py (plain Python on the raw CSVs); they must agree within tolerance.
+# Periods are explicit so results don't drift as new months arrive. Cases marked
+# `requires_month` are skipped (and reported as skipped, not passed) when that month isn't loaded.
+#
+# Fields: id, metric, period, by (list), filter (dimension -> values), compare (none|prior_period|prior_year|target)
+
+cases:
+  # --- Simple totals -------------------------------------------------------------
+  - {id: C01, metric: NET_REVENUE, period: "2026-08"}
+  - {id: C02, metric: GROSS_SALES, period: "FY26"}
+  - {id: C03, metric: DISCOUNTS, period: "2026-07..2026-08"}
+  - {id: C04, metric: UNITS_SOLD, period: "2026-01"}
+  - {id: C05, metric: ACTIVE_CUSTOMERS, period: "FY26"}
+  - {id: C06, metric: INVOICE_LINES, period: "2025-12"}
+  - {id: C07, metric: AVG_UNIT_PRICE, period: "Q4 FY26"}
+  - {id: C08, metric: COGS, period: "2026-08"}
+  - {id: C09, metric: OPEX, period: "FY26"}
+  - {id: C10, metric: ORDERS_SHIPPED, period: "2026-08"}
+  - {id: C11, metric: AVG_HEADCOUNT, period: "FY26"}
+  - {id: C12, metric: BUDGET_REVENUE, period: "FY26"}
+
+  # --- Ratios and differences (ratio of totals) ------------------------------------
+  - {id: C13, metric: DISCOUNT_RATE, period: "2026-08"}
+  - {id: C14, metric: GROSS_PROFIT, period: "FY26"}
+  - {id: C15, metric: GROSS_MARGIN_PCT, period: "2026-08"}
+  - {id: C16, metric: OPEX_PCT_REVENUE, period: "FY26"}
+  - {id: C17, metric: ON_TIME_RATE, period: "2026-08"}
+
+  # --- Breakdowns -----------------------------------------------------------------
+  - {id: C18, metric: NET_REVENUE, period: "FY26", by: [region]}
+  - {id: C19, metric: GROSS_MARGIN_PCT, period: "FY26", by: [category]}
+  - {id: C20, metric: NET_REVENUE, period: "Q4 FY26", by: [channel]}
+  - {id: C21, metric: OPEX, period: "2026-08", by: [department]}
+  - {id: C22, metric: FREIGHT_EXPENSE, period: "2026-07..2026-08", by: [region]}
+  - {id: C23, metric: ON_TIME_RATE, period: "2026-01..2026-08", by: [month]}
+  - {id: C24, metric: NET_REVENUE, period: "2026-08", by: [region, product]}
+  - {id: C25, metric: ACTIVE_CUSTOMERS, period: "2026-08", by: [region]}
+
+  # --- Filters --------------------------------------------------------------------
+  - {id: C26, metric: DISCOUNT_RATE, period: "2026-08", filter: {region: [EMEA]}}
+  - {id: C27, metric: GROSS_MARGIN_PCT, period: "2026-07..2026-08", filter: {region: [EMEA], category: [Hydraulics]}}
+  - {id: C28, metric: OPEX, period: "FY26", filter: {expense_category: [Freight, Software]}, by: [region]}
+
+  # --- Comparisons ----------------------------------------------------------------
+  - {id: C29, metric: NET_REVENUE, period: "2026-08", compare: target}
+  - {id: C30, metric: NET_REVENUE, period: "FY26", by: [region], compare: target}
+  - {id: C31, metric: OPEX, period: "2026-08", by: [region], compare: target}
+  - {id: C32, metric: DISCOUNT_RATE, period: "2026-07..2026-08", by: [region], compare: prior_year}
+  - {id: C33, metric: ON_TIME_RATE, period: "2026-08", by: [region], compare: prior_period}
+  - {id: C34, metric: NET_REVENUE, period: "2026-03..2026-08", by: [month], compare: prior_year}
+  - {id: C35, metric: COGS, period: "Q4 FY26", by: [month], compare: target}
+
+  # --- Needs the Sep 2026 drop (skipped until it's loaded) -------------------------
+  - {id: C36, metric: NET_REVENUE, period: "Q1 FY27", by: [region], compare: target, requires_month: "2026-09"}
+  - {id: C37, metric: DISCOUNT_RATE, period: "Q1 FY27", filter: {region: [EMEA]}, compare: prior_year, requires_month: "2026-09"}
+  - {id: C38, metric: ON_TIME_RATE, period: "2026-09", by: [region], compare: prior_period, requires_month: "2026-09"}

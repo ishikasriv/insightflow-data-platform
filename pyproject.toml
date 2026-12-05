@@ -16,6 +16,9 @@ dependencies = [
   "pydantic>=2.7,<3",
 ]
 
+[project.scripts]
+insightflow = "insightflow.cli:main"
+
 [dependency-groups]
 dev = ["pytest>=8,<9", "ruff>=0.6"]
 
@@ -29,6 +32,7 @@ packages = ["src/insightflow"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+filterwarnings = ["ignore::DeprecationWarning:dbt.*", "ignore::DeprecationWarning:click.*"]
 
 [tool.ruff]
 line-length = 120

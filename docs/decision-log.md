@@ -64,6 +64,101 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   - Roles are enforced in the app and by database grants.
 - **Alternative:** Supabase Auth. Rejected because magic-link and OAuth redirects need custom components in Streamlit.
 
+## DEC-009: Bronze design: all-text, append-only, fingerprinted
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M1)
+- **What:**
+  - Every business column in bronze is `text`, exactly as received.
+  - Each row carries lineage: batch, file, row number, an md5 fingerprint of its raw values, and any unknown columns as `_extra`.
+  - Files are fingerprinted with sha256; identical content is loaded only once.
+  - A pre-load gate rejects files of the wrong shape before anything loads. Problems *inside* the data pass through to silver, which fixes or quarantines them with a reason.
+- **Why:** bronze must be a faithful record. It's what you go back to when someone asks "is this what the owner actually sent?". Cleaning in bronze would destroy that evidence.
+- **Trade-off:** bronze is larger and not queryable as numbers. That's intentional: nobody queries bronze for metrics; gold is the only metric source.
+
+## DEC-010: Local Postgres 19, kept compatible with Supabase
+- **Date:** 2026-11-30 · **Status:** ✅ Noted
+- **What:** Postgres.app installed Postgres 19 locally. Supabase (the hosted demo, M6) runs an older major version, so the SQL sticks to features available since Postgres 15, and CI (M5) will test against Supabase's version.
+
+## DEC-011: Silver never silently drops a row
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M2)
+- **What:** every bronze row ends up in exactly one place:
+  - **silver**, repaired if needed, with the repair named in `_dq_flags`
+  - **quarantine**, with a reason code and the raw values
+  - **removed**, as an exact duplicate or a superseded budget row
+
+  The balance rule (bronze = silver + quarantine + removed) is an error-severity test on every run.
+- **Also:**
+  - **Budget versioning:** the latest batch wins per month × region × line.
+  - **Conformed names:** the ledger's `category` becomes `expense_category` (not product category).
+  - **Parsing:** done by SQL functions (`silver.parse_date_mixed`, `silver.parse_money`) that return NULL instead of erroring, so one bad value quarantines one row instead of failing the build.
+- **Why:** "where did my row go?" always has an answer. That is the core of trusting a number.
+
+## DEC-012: Test severity policy and quality score
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M2)
+- **What:**
+  - **Error** = the data is wrong (keys, relationships, business rules, row balance), so the run fails.
+  - **Warn** = it needs a human look (reconciliation gaps, quarantined rows, missing months), so the run succeeds and the issue is flagged.
+  - **Quality score** = error checks weigh 3, warnings weigh 1, always shown with "n of m checks passed".
+  - **No dbt packages:** a small in-repo `expression_is_true` test, so builds need no internet access and every rule is visible in the repo.
+- **Why:** a reconciliation gap is a business question for the report owners, not a pipeline bug. Blocking month-end on it would be wrong; hiding it would be worse.
+
+## DEC-013: Natural keys in gold, readable SQL
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M2)
+- **What:** gold dimensions use readable natural keys (region name, product name, date) instead of integer surrogate keys.
+- **Why:** the "show the SQL" feature is for finance users. `WHERE region = 'EMEA'` is verifiable by a human; `WHERE region_key = 3` isn't. At this size there's no performance cost.
+- **Trade-off:** renaming a region would need a data fix. Surrogate keys and slowly changing dimensions are listed in `docs/scaling.md` (M6) as the path at scale.
+
+## DEC-014: Metric layer compiles to one SQL statement, shown to the user
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M3)
+- **What:**
+  - Metrics are defined once in `metrics/catalogue.yml` using closed formula types.
+  - Each request compiles to one parameterised statement on gold, run read-only with a timeout.
+  - The user sees the statement plus a runnable copy (values inlined) that returns the same number in psql.
+  - The breakdown and the total are separate statements, both shown in the receipt.
+- **Alternatives:**
+  - dbt metrics / a semantic-layer product (MetricFlow, Cube): more capability, but another service and less transparent SQL for a demo.
+  - Pre-computed metric tables: fast, but you can't show the exact query behind an arbitrary slice.
+- **Why:** "show me the SQL" is how a finance user validates a number. One readable statement over a star schema with natural keys is something they can follow.
+- **Trade-off:** each request hits the database; caching is in the scale plan.
+
+## DEC-015: Benchmark method for "confidence"
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M3)
+- **What:**
+  - **Ground truth:** pure Python on the raw files (no shared code), written from `docs/metric-layer.md`.
+  - **Cases:** explicit periods, in `evaluation/metric_cases.yaml`.
+  - **Tolerances:** £0.005 and 1e-7.
+  - **Data check:** sha256 alignment of the files loaded vs the files read.
+  - **Unavailable data:** skipped cases are reported as skipped.
+  - **Negative control:** a 1p sabotage test.
+  - **Results:** stored in `ops.benchmark_runs` and `evaluation/results/latest.json`.
+- **Known limit:** the same author wrote both sides. Mitigations: definitions written first, planted scenarios, and hand-checked anchors (to do). This is stated openly.
+
+## DEC-016: Roles enforced in three layers; the app runs as a limited database role
+- **Date:** 2026-11-30 · **Status:** ✅ Built (M5)
+- **What:**
+  - **Roles:** reviewer < preparer < owner, checked in navigation, again in each page, and by the database.
+  - **App reads** happen in a read-only transaction as `if_app`.
+  - **App writes** (audit events, acknowledgements, approvals, users) also run as `if_app`, which can't modify data or the audit trail.
+  - **Pipeline runs** (Upload) are offered only to preparers and owners.
+  - **Provisioning:** first sign-in creates a reviewer, or an owner if listed in `OWNER_EMAILS`.
+  - **Local mode** (no `[auth]` secrets) is labelled in the sidebar.
+- **Why:** an interview demo will be opened by strangers. Read-only by default, with a database that refuses what the UI should never do, is the honest version of "secure".
+- **Trade-off:** one database login for the whole app, with roles switched per query. Per-user database logins or row-level security would come with multi-tenancy (see `docs/scaling.md`, M6).
+
+## DEC-017: CI rebuilds everything from scratch on every push
+- **Date:** 2026-11-30 · **Status:** ✅ Written (M5). Verified locally with the same commands on a fresh database; the first GitHub run is pending the push.
+- **What:** GitHub Actions on a Postgres 17 service container:
+  1. lint
+  2. migrations
+  3. generate data
+  4. pipeline (59 checks)
+  5. all tests
+  6. load Sep 2026
+  7. benchmark (38/38 expected)
+  8. dbt docs
+
+  Results and the lineage site are uploaded as artifacts. A gitleaks secret scan runs too.
+- **Why:** "confidence" should be re-proven by a machine on every change, not claimed once.
+
 ## DEC-008: Confidence is three measured numbers
 - **Date:** 2026-11-30 · **Status:** ✅ Recommended in the approved plan
 - **What:**
@@ -71,3 +166,23 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   2. **DQ pass rate and quality score.**
   3. **Reconciliation status:** open and acknowledged differences.
 - **Why:** it answers "what's the confidence rate?" with evidence. Shown in the app and in CI; never a made-up blended percentage.
+
+## DEC-018: Hosting on Supabase (session pooler) + Streamlit Community Cloud, seeded by GitHub Actions
+- **Date:** 2026-12-01 · **Status:** ✅ Built and rehearsed (M6); the live deploy needs the owner's accounts
+- **What:**
+  - **App:** Streamlit Community Cloud from `main`, Python 3.12, installed from `uv.lock`.
+  - **Database:** Supabase Postgres through the **session pooler** with TLS.
+  - **Seeding:** a manual `seed-hosted.yml` workflow runs migrations, the backfill pipeline and the benchmark.
+  - **Keep-alive:** `keep-alive.yml` reads one row twice a week so the free project doesn't pause.
+  - **Secrets:** each in the platform that uses it (Streamlit secrets, GitHub Actions secrets), never in the repo.
+- **Why the session pooler:** the direct connection is IPv6-only on the free tier. The transaction pooler breaks per-transaction `SET ROLE`, the pipeline's advisory lock and prepared statements.
+- **Alternatives:**
+  - Render or Fly for the app: more control, but not free for always-on.
+  - Neon for Postgres: also fine; Supabase was in the plan and gives a dashboard for browsing tables.
+- **Trade-off:** free tiers sleep and have limited memory. Acceptable for a demo; the move-out path is in `docs/scaling.md`.
+
+## DEC-019: Migration 007 amended once, before any hosted deploy
+- **Date:** 2026-12-01 · **Status:** ✅ Done
+- **What:** migration 007 granted SELECT on `information_schema` to `if_app`. That grant needs a superuser, and Supabase's login isn't one, so the migration failed in the non-superuser rehearsal. The grant was redundant (those views are readable by every role), so it was removed from 007 rather than undone in a new migration. The local database's recorded checksum for 007 was updated to match; CI and Supabase start from scratch.
+- **Also:** migration 008 grants the migrating login membership of `if_pipeline`, `if_app` and `if_readonly`. Since Postgres 16, a non-superuser creating a role gets only the ADMIN option, not the right to `SET ROLE` to it.
+- **Why the exception:** the checksum rule exists to stop silent schema drift on databases that matter. No hosted database existed yet, and the edit removes a no-op. From now on, changes go in new migration files.

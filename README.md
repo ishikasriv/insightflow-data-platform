@@ -14,13 +14,42 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the [InsightFlow AI](../InsightFlow%20AI) product prototype. That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## Status
-**Milestone M0 (in progress).**
+**M0–M5 done. M6 is ready to deploy:** the hosting setup is rehearsed, and the scaling and interview docs are written. The live URL needs your Supabase project, Google OAuth client and Streamlit Cloud app. Steps are in [docs/deployment.md](docs/deployment.md).
 
-Done:
-- Project scaffold.
-- Python port of the synthetic source-report generator, verified identical to the alpha (same rows, same planted issues), with 7 tests.
+- **Sign-in and roles:** Google sign-in; reviewer / preparer / owner, enforced in the UI, in each page, and by database roles. The app can't change data or edit its own audit trail. See [docs/auth-and-sharing.md](docs/auth-and-sharing.md).
+- **CI:** every push rebuilds everything from scratch, runs all checks and tests, and requires the benchmark to pass 38 of 38.
 
-Waiting on: the one-time setup below (Python 3.12 via uv, and Postgres).
+**The app** (`make app`, then open http://localhost:8501) has these pages:
+
+| Page | What it shows |
+|---|---|
+| **Home** | Three confidence tiles (metric accuracy, data-quality score, open differences) and row counts per layer |
+| **Metrics** | Pick a metric, period, breakdown, filters and comparison. You get the number, a chart, the receipt, the SQL behind it, and **Run it yourself**, which re-runs that SQL as a read-only role and confirms it matches |
+| **Reconciliation** | Differences between the revenue and margin reports; acknowledge them with a reason; month-end sign-off (a reason is required while differences are open) |
+| **SQL sandbox** | Query gold directly: read-only, gold only, 5 s and 1,000-row limits |
+| **Layers & lineage** | The dbt lineage graph; browse any table; trace one invoice line from gold back to its raw bronze row and file |
+| **Data quality** | All 59 checks, failing rows, quarantine, repairs |
+| **Profiling** | Bronze vs silver, column by column |
+| **Pipeline runs** | Every run, with gate findings per file |
+| **Upload a month** | Gate preview, then the full pipeline |
+
+- **Bronze:** raw rows exactly as received, with lineage, behind a pre-load gate; every column profiled.
+- **Silver:** typed and cleaned. Every repair is flagged on its row; bad rows are quarantined with a reason; duplicates and superseded budget rows are set aside. **Nothing is silently dropped:** bronze = silver + quarantine + removed, checked every run.
+- **Gold:** a star schema (fiscal calendar from July plus 8 dimensions and 5 fact tables) and a cross-report reconciliation.
+- **59 data-quality checks** with results stored per run and a quality score. Current: **99.4%, 58 of 59 passed**. The 1 warning is the planted £49k APAC reconciliation gap in Aug 2026.
+- **Metric layer:** 23 governed metrics, each compiled to **one parameterised SQL statement on gold**. Every result has a receipt and a runnable copy of its SQL that gives the same number in psql. Every query is logged.
+- **Confidence:** **100% metric accuracy (35 of 35 cases)** against an independent pure-Python calculation on the raw files. A negative-control test proves the benchmark catches a 1p error.
+- **Tests:** 75 passing (unit, plus end-to-end runs on throwaway databases).
+
+Read more:
+- [docs/interview-pack.md](docs/interview-pack.md): the story, demo script and answers to likely questions
+- [docs/deployment.md](docs/deployment.md): the hosted demo (Supabase + Streamlit Community Cloud)
+- [docs/scaling.md](docs/scaling.md): what changes as data, users and customers grow
+- [docs/auth-and-sharing.md](docs/auth-and-sharing.md): sign-in, roles and sharing
+- [docs/confidence.md](docs/confidence.md): how we know the numbers are right
+- [docs/metric-layer.md](docs/metric-layer.md): metric definitions and compiler rules
+- [docs/data-quality.md](docs/data-quality.md): every check
+- [docs/lineage.md](docs/lineage.md): the lineage diagram
 
 ## The sample company and its data
 Harbourline Components Ltd (fictional). Each month, five owners send a row-level report:
@@ -63,15 +92,28 @@ The fiscal year starts in July (FY27 = Jul 2026–Jun 2027). Reporting month: Se
    ```
 
 ## Common commands
+Run from this folder. Postgres.app must be open.
+
 | Command | What it does |
 |---|---|
+| `make doctor` | Checks uv, Python 3.12, and the Postgres client and server |
+| `make db-init` | Creates the `insightflow` database (if needed) and applies `sql/migrations/` |
 | `make generate` | Writes the backfill (Jul 2024–Aug 2026) to `data/sources/` and the Sep 2026 "new month" drop to `data/drops/2026-09/` |
-| `make test` | Runs the tests |
-| `make doctor` | Checks Python 3.12 and the Postgres connection |
+| `make load` | Loads `data/sources/` into bronze only: gate → raw rows with lineage → column profiles |
+| `make pipeline` | The full run: load → dbt builds silver and gold → 59 checks → results, quality score and reconciliation stored |
+| `make dq-report` | Data-quality report for the latest run: score, checks by layer, set-aside rows, open differences |
+| `make app` | The Streamlit app at http://localhost:8501 |
+| `make benchmark` | Checks every metric case against the independent calculation; stores the result |
+| `make metric-demo` | Net revenue vs budget by region for the latest month, with receipt and runnable SQL |
+| `uv run insightflow metric <ID> --period … --by … --filter … --compare …` | Any metric, any slice (see [docs/metric-layer.md](docs/metric-layer.md)) |
+| `make docs` | Interactive dbt documentation with the lineage graph at http://localhost:8080 |
+| `make lineage` | Regenerates `docs/lineage.md` from dbt |
+| `make status` | Bronze row counts and the latest load batches |
+| `make test` | All tests. Integration tests use a throwaway `insightflow_test` database |
 
-Without uv yet, the generator tests run on the Mac's built-in Python:
+To see bronze yourself:
 ```bash
-PYTHONPATH=src python3 -m unittest discover -s tests -t .
+psql -d insightflow -c "select _source_row_number, invoice_date, gross_sales, _row_hash from bronze.revenue_invoices where invoice_date like '%/%' limit 5"
 ```
 
 ## Roadmap

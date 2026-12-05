@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Raw source reports exactly as received (all text), loaded by the bronze loader with lineage columns.
+    schema: bronze
+    tables:
+      - name: revenue_invoices
+        description: Invoice lines from Priya N. (Revenue).
+      - name: margin_report
+        description: Net sales and COGS per invoice line from Tom B. (Margins).
+      - name: operations_monthly
+        description: Monthly warehouse operations from A. Shah (Operations).
+      - name: expenses_ledger
+        description: Expense postings from Lena K. (Cost control).
+      - name: budget_fy
+        description: Monthly budget by region and P&L line from J. Patel (FP&A).
