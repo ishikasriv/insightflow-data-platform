@@ -84,6 +84,9 @@ jobs:
 
   secret-scan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # gitleaks lists a pull request's commits through the API; without this it fails on PRs
     steps:
       - uses: actions/checkout@v7
         with:
