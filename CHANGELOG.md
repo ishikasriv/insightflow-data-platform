@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06: Guest access and screenshots
+- **Look around as a guest:** the sign-in screen offers a read-only Reviewer session with no Google account, so a portfolio visitor never meets a sign-in wall. Guests can't upload, acknowledge, approve or manage users; visits are logged as `guest_visit`. `GUEST_ACCESS = false` in the secrets turns it off. 9 new tests (89 in all).
+- **Screenshots** of Home, the SQL behind a metric, data quality, the lineage graph and the sign-in screen, in `docs/images/` and the README.
+
 ## 2026-12-06: M6 live
 - **Live:** https://insightflow-data-platform.streamlit.app, with Google sign-in on Streamlit Community Cloud and Supabase Postgres in East US, seeded by `seed-hosted.yml`. Home shows 99.4% quality (58 of 59), 35 of 35 metric accuracy and 1 open difference, matching CI.
 - **Fixes found on the first deploy** (details in `docs/deployment.md`):
