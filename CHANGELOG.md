@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-07: M7 AI questions (Groq)
+- **Ask a question page:**
+  - A plain-English question becomes a metric request, filled in by Groq's `openai/gpt-oss-120b` under a strict JSON schema.
+  - Code checks the request (catalogue metric, period grammar, filter values that exist in gold, the compiler's rules) before the same compiler as the Metrics page runs it.
+  - The answer shows "How I read your question", plus the shared receipt, SQL and **Run it yourself** view, which was moved into `app/result_view.py`.
+- **Number guard:** the model's one- or two-sentence answer may only use numbers from the result, exactly or rounded. Otherwise it's replaced by a template sentence, and the rejection is logged.
+- **Limits and audit:**
+  - 15 questions per session, a daily cap (`AI_DAILY_LIMIT`, default 200), and 300 characters per question
+  - plain messages when Groq's rate limit is hit or the key is rejected
+  - migration 009 adds `audit.ai_log`, which the app can append to but not change
+- **Plan accuracy:** `make ai-eval` runs 41 questions (34 to answer, 7 to refuse) from `evaluation/ai_questions.yaml` and writes `evaluation/results/ai_eval.json`. Not run yet: it needs a Groq key.
+- 27 new tests (116 in all). They use a scripted model, so CI needs no key.
+
 ## 2026-12-06: Guest access and screenshots
 - **Look around as a guest:** the sign-in screen offers a read-only Reviewer session with no Google account, so a portfolio visitor never meets a sign-in wall. Guests can't upload, acknowledge, approve or manage users; visits are logged as `guest_visit`. `GUEST_ACCESS = false` in the secrets turns it off. 9 new tests (89 in all).
 - **Screenshots** of Home, the SQL behind a metric, data quality, the lineage graph and the sign-in screen, in `docs/images/` and the README.

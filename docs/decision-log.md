@@ -202,3 +202,16 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
 - **Risk and mitigation:** anyone can run the SQL sandbox and metric queries. They run as `if_readonly` / `if_app` with the same limits as any reviewer: gold only in the sandbox, a 5 s timeout and a 1,000-row cap; no writes beyond the audit log.
 - **Alternative:** publish the Google app so anyone can sign in. Still worth doing, but it keeps a sign-in step between a recruiter and the demo.
 
+## DEC-022: The AI fills in a request form; code checks it; a guard checks its sentence
+- **Date:** 2026-12-07 · **Status:** ✅ Built (plan accuracy to be measured with a Groq key)
+- **What:**
+  - Groq's `openai/gpt-oss-120b` returns a metric request under a strict JSON schema: the metric id is an enum of the catalogue, plus the period, comparison, breakdowns, filters, or "not answerable".
+  - Code checks it. The period must resolve, filter values must exist in gold, and the compiler must accept the request. Then the same compiler as the Metrics page runs it.
+  - A second call writes one or two sentences from the computed facts only. A number guard rejects any number that isn't in the result, and a template sentence replaces it.
+- **Why this model:** on Groq it's one of the models that support strict schema output, so a malformed plan can't come back. The Llama models only offer JSON-object mode. It's free within the free tier's limits (about 30 requests a minute and 1,000 a day).
+- **Why a form, not SQL:** LLM-written SQL can't be governed, reviewed per metric, or benchmarked. A plan over a fixed catalogue can be checked, shown to the user and measured.
+- **Guests can ask:** the demo is a portfolio link. To keep the free key usable, there are per-session and per-day caps and a length limit, and every question is logged.
+- **Alternatives:**
+  - Let the model write SQL behind a read-only role. Rejected: it would be safe, but the numbers would be ungoverned and unmeasurable.
+  - Template-only answers with no model sentence. Kept as the fallback.
+

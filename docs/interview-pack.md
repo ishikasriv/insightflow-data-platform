@@ -74,7 +74,7 @@ You can copy the SQL into psql or press Run it yourself and get the same answer.
 - lint
 - migrations
 - pipeline and its 59 checks
-- 89 tests
+- 116 tests
 - benchmark 38 of 38
 - a secret scan
 
@@ -111,8 +111,8 @@ The rule bronze = silver + quarantine + removed is an error-level check, so a ro
 **"Why dbt, and why no dbt packages?"**
 "Versioned SQL, tests and lineage out of the box, and the warehouse stays portable. There's one small in-repo generic test instead of a package, so builds need no internet and every rule is readable in the repo."
 
-**"What will the AI part do, and why won't it write SQL?" (M7)**
-"Groq's free API turns a question into a structured metric request: which metric, period, breakdown and filters. A validator checks it and the same compiler produces the SQL. Then a number guard checks that every number in the wording appears in the result. LLM-written SQL can't be governed or benchmarked; a plan over a fixed catalogue can. Plan accuracy will be measured the same way the metrics are."
+**"What does the AI do, and why doesn't it write SQL?" (M7)**
+"The model fills in a form, not a query. Groq's strict JSON schema means it can only return a metric id from the catalogue, a period, a comparison, breakdowns and filters, or 'not answerable' with a reason. Code then checks that the period resolves, that every filter value really exists in gold, and that the compiler accepts the request; only then does the same compiler as the Metrics page write the SQL. The model's second job is one sentence about the result, and a number guard throws that sentence away if it contains any number that isn't in the result. The page shows how the question was read, so a wrong reading is visible, and every question and plan is logged. LLM-written SQL can't be governed or benchmarked; a plan over a fixed catalogue can, so I measure plan accuracy on 41 questions, including 7 that must be refused." See [ai.md](ai.md).
 
 **"What would you do differently?"**
 - Hand-check five anchor values in a spreadsheet, a reviewer who didn't write either side (not done yet).
@@ -127,5 +127,6 @@ The rule bronze = silver + quarantine + removed is an error-level check, so a ro
 | Checks | 59 (error + warn) · quality 99.4% |
 | Metrics | 23 governed, each one SQL statement |
 | Benchmark | 38 of 38 (35 of 35 before September is loaded) |
-| Tests | 80 |
+| Tests | 116 |
+| AI plan cases | 41 (34 to answer, 7 to refuse) |
 | Fiscal year | starts July: FY27 = Jul 2026–Jun 2027 |

@@ -33,6 +33,7 @@ pages = {
     "Overview": [st.Page("pages/home.py", title="Home", icon="🏠", default=True)],
     "Numbers": [
         st.Page("pages/metrics.py", title="Metrics", icon="🧮"),
+        st.Page("pages/ask.py", title="Ask a question", icon="💬"),
         st.Page("pages/reconciliation.py", title="Reconciliation", icon="⚖️"),
         st.Page("pages/sql_sandbox.py", title="SQL sandbox", icon="🔎"),
     ],
