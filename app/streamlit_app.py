@@ -14,6 +14,9 @@ import streamlit as st
 
 st.set_page_config(page_title="InsightFlow Data Platform", page_icon="📊", layout="wide")
 lib._url()                 # hosted: make the database secret visible to the pipeline and dbt too
+if problem := lib.hosted_database_problem():   # hosted but DATABASE_URL missing or misplaced
+    st.error(problem)
+    st.stop()
 
 v = auth.viewer()          # shows the sign-in screen and stops if nobody is signed in (hosted)
 

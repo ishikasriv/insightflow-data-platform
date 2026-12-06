@@ -29,7 +29,7 @@ flowchart LR
 - **Our schemas aren't exposed by Supabase's REST API.** Supabase's auto-generated API serves only the schemas listed under Settings → API (by default `public`). `bronze`, `silver`, `gold`, `ops` and `audit` are not in that list. Keep it that way: the app is the only way in.
 
 ## Steps (owner, about 30 minutes)
-1. **Supabase project.** Go to supabase.com → New project. Choose a region near your users (e.g. London) and a strong database password, saved in your password manager. When it's ready: **Connect** → **Session pooler** → copy the URI and add `?sslmode=require`. It looks like:
+1. **Supabase project.** Go to supabase.com → New project. Choose **East US (North Virginia)**: Streamlit Community Cloud runs apps in the US, and every page's queries go from there to the database, so the database's region matters more than where viewers are and a strong database password, saved in your password manager. When it's ready: **Connect** → **Session pooler** → copy the URI and add `?sslmode=require`. It looks like:
    `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`
 2. **Give GitHub the URL.** In a terminal in this folder, run the line below and paste the URI when asked. It never appears in the repo or the chat.
    ```bash
@@ -56,6 +56,27 @@ flowchart LR
    - **Metrics:** pick any KPI, click **Run it yourself**; it should say the numbers match.
    - **Upload a month:** "Use the sample September 2026 files" → **Load and run the pipeline**. Reconciliation then shows September.
 7. **Share it.** In the Streamlit app's Share settings, let anyone view. Google sign-in is the real gate, and newcomers are read-only reviewers. In Google Cloud, either add interviewers as test users (while the consent screen is in Testing) or publish the consent screen. The app asks only for `openid email profile`, which doesn't need Google's verification.
+
+## What went wrong on the first deploy, and the fixes
+The first live deploy (2026-12-05/06) hit eight problems. Each fix is in the repo, so a redeploy shouldn't meet them again:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Seed: `invalid sslmode value: "require "` | A trailing space copied with the database URL | Re-set the secret; the secrets checker now flags spaces |
+| Seed: `password authentication failed` | The password in the URL didn't match the project | New project with a letters-and-numbers password |
+| Slow pages (planned) | First project was in Sydney, far from Streamlit's US servers | Rebuilt in East US before anything was loaded |
+| Streamlit: "Invalid format: please enter valid TOML" | An invisible U+2028 line separator copied from Google's console into the client ID | `scripts/check_secrets.py` finds it; run it before pasting |
+| Sign-in: "Internal Server Error" before reaching Google | Streamlit 1.67's sign-in needs `httpx`, which wasn't installed | Depend on `streamlit[auth]` |
+| "Can't reach the database", even with the right URL | The connection pool was cached for the whole process and created before the secret existed, so it pointed at localhost | One pool per address (`app/lib.py`); the error now names the host it tried |
+| After sign-in: `PoolTimeout`, log shows `host: 'localhost'` | `DATABASE_URL` was pasted below the `[auth]` heading, so it became part of the sign-in settings | The app now stops with a plain message saying where the line must go |
+| Google: `Error 400: redirect_uri_mismatch` | The app's `/oauth2callback` address wasn't in the OAuth client's redirect URIs | Add it exactly, no trailing `/` |
+
+### Checking secrets before pasting them
+Fill in `.streamlit/hosted-secrets.toml` (gitignored), then:
+```bash
+uv run python scripts/check_secrets.py
+```
+It prints only problems and line numbers, never values. When it says OK, copy the whole file into Streamlit → app Settings → Secrets, replacing everything there, and reboot the app.
 
 ## Running costs and limits
 - **Cost:** £0. The free tiers are enough for ~30k rows and a handful of viewers.

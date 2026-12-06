@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-06: M6 live
+- **Live:** https://insightflow-data-platform.streamlit.app, with Google sign-in on Streamlit Community Cloud and Supabase Postgres in East US, seeded by `seed-hosted.yml`. Home shows 99.4% quality (58 of 59), 35 of 35 metric accuracy and 1 open difference, matching CI.
+- **Fixes found on the first deploy** (details in `docs/deployment.md`):
+  - Google sign-in needed `httpx`: the dependency is now `streamlit[auth]` (#4).
+  - The database pool is kept per address, so a changed secret takes effect without a reboot, and the error names the host it tried (#5).
+  - A hosted app with sign-in but no top-level `DATABASE_URL` now stops with a plain message, including when the line sits under `[auth]`, instead of waiting 30 seconds on localhost. 5 new tests (80 in all).
+  - CI's secret scan can read pull requests, so it works on PRs as well as pushes (#3).
+- **`scripts/check_secrets.py`:** checks a secrets file before it's pasted into Streamlit (valid TOML, all 7 values, curly quotes, invisible characters, placeholders, URL shapes) without printing values. `.streamlit/hosted-secrets.toml` is gitignored.
+- **Region:** the docs now recommend East US for Supabase, next to Streamlit's servers.
+
 ## 2026-12-01: M6 hosting ready (deploy pending your accounts)
 - **Supabase-compatible database setup:**
   - **Migration 008:** the migrating login is granted membership of the three group roles. Supabase's `postgres` login isn't a superuser, so `SET ROLE` needs it.

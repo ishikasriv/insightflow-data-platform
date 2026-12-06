@@ -168,7 +168,7 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
 - **Why:** it answers "what's the confidence rate?" with evidence. Shown in the app and in CI; never a made-up blended percentage.
 
 ## DEC-018: Hosting on Supabase (session pooler) + Streamlit Community Cloud, seeded by GitHub Actions
-- **Date:** 2026-12-01 · **Status:** ✅ Built and rehearsed (M6); the live deploy needs the owner's accounts
+- **Date:** 2026-12-01 · **Status:** ✅ Live since 2026-12-06 (Supabase in East US, next to Streamlit's US servers)
 - **What:**
   - **App:** Streamlit Community Cloud from `main`, Python 3.12, installed from `uv.lock`.
   - **Database:** Supabase Postgres through the **session pooler** with TLS.
@@ -186,3 +186,11 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
 - **What:** migration 007 granted SELECT on `information_schema` to `if_app`. That grant needs a superuser, and Supabase's login isn't one, so the migration failed in the non-superuser rehearsal. The grant was redundant (those views are readable by every role), so it was removed from 007 rather than undone in a new migration. The local database's recorded checksum for 007 was updated to match; CI and Supabase start from scratch.
 - **Also:** migration 008 grants the migrating login membership of `if_pipeline`, `if_app` and `if_readonly`. Since Postgres 16, a non-superuser creating a role gets only the ADMIN option, not the right to `SET ROLE` to it.
 - **Why the exception:** the checksum rule exists to stop silent schema drift on databases that matter. No hosted database existed yet, and the edit removes a no-op. From now on, changes go in new migration files.
+
+## DEC-020: The hosted app refuses to guess its database
+- **Date:** 2026-12-06 · **Status:** ✅ Done
+- **What:**
+  - The connection pool is cached per database address, not once per process.
+  - When sign-in is configured but there's no top-level `DATABASE_URL` secret, the app stops at once and says what's wrong, including when the line sits under an `[auth]` heading.
+- **Why:** on the first deploy, both failures looked the same: the app quietly used the localhost default, which doesn't exist on Streamlit Cloud, and every page waited 30 seconds before a misleading "Is Postgres.app running?" message. A hosted app should never fall back to a local default.
+- **Alternative:** require `DATABASE_URL` everywhere. Rejected, because local development relies on the default.
