@@ -194,3 +194,11 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   - When sign-in is configured but there's no top-level `DATABASE_URL` secret, the app stops at once and says what's wrong, including when the line sits under an `[auth]` heading.
 - **Why:** on the first deploy, both failures looked the same: the app quietly used the localhost default, which doesn't exist on Streamlit Cloud, and every page waited 30 seconds before a misleading "Is Postgres.app running?" message. A hosted app should never fall back to a local default.
 - **Alternative:** require `DATABASE_URL` everywhere. Rejected, because local development relies on the default.
+
+## DEC-021: Guests can look around without signing in
+- **Date:** 2026-12-06 · **Status:** ✅ Done
+- **What:** the sign-in screen offers **Look around as a guest**, a read-only Reviewer session with no account. `GUEST_ACCESS = false` turns it off.
+- **Why:** the demo is shared as a portfolio link. Most visitors won't sign in, and while Google sign-in is in "Testing", only listed test users can. Everything the demo needs to prove (the SQL behind each number, data quality, lineage) is read-only anyway.
+- **Risk and mitigation:** anyone can run the SQL sandbox and metric queries. They run as `if_readonly` / `if_app` with the same limits as any reviewer: gold only in the sandbox, a 5 s timeout and a 1,000-row cap; no writes beyond the audit log.
+- **Alternative:** publish the Google app so anyone can sign in. Still worth doing, but it keeps a sign-in step between a recruiter and the demo.
+

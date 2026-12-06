@@ -1,6 +1,6 @@
 # Sign-in, roles and sharing
 
-**How users log in:** with their Google account (Streamlit's built-in OpenID Connect: `st.login`). There are no passwords to manage and no shared accounts. Interviewers get a link and sign in with Google.
+**How users log in:** with their Google account (Streamlit's built-in OpenID Connect: `st.login`). There are no passwords to manage and no shared accounts. Interviewers get a link and either sign in with Google or choose **Look around as a guest**.
 
 **What they can do** depends on their role, stored in `audit.app_users`:
 
@@ -12,6 +12,16 @@
 
 - **First owner:** whoever signs in first with an e-mail in the `OWNER_EMAILS` setting.
 - **Everyone else:** starts as a reviewer until an owner promotes them.
+
+## Guests
+The sign-in screen also offers **Look around as a guest**: a read-only Reviewer session with no Google account.
+
+![The sign-in screen with the guest option](images/sign-in.png)
+
+- **Why:** a portfolio link is opened by people who won't sign in, and while the Google app is in "Testing", only listed test users can. A guest still sees everything that matters: metrics, receipts, the SQL, "run it yourself", data quality, lineage and reconciliation.
+- **What a guest can't do:** upload, acknowledge, approve or manage users. A guest is an ordinary `reviewer`, so the same three layers below apply; nothing new is trusted.
+- **Audit:** each guest visit is logged as a `guest_visit` event, and their metric queries are logged as user `guest`.
+- **Turning it off:** set `GUEST_ACCESS = false` at the top of the Streamlit secrets.
 
 ## Three layers of enforcement
 1. **Navigation:** the Upload and Admin pages only appear for roles that can use them.

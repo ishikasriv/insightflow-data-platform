@@ -74,7 +74,7 @@ You can copy the SQL into psql or press Run it yourself and get the same answer.
 - lint
 - migrations
 - pipeline and its 59 checks
-- 80 tests
+- 89 tests
 - benchmark 38 of 38
 - a secret scan
 
@@ -98,7 +98,7 @@ See [deployment.md](deployment.md).
 See [scaling.md](scaling.md).
 
 **"How do users log in, and how do you share it?"**
-"Google sign-in, so there are no passwords to manage. Anyone who signs in is a read-only reviewer; owners promote people to preparer (upload, acknowledge, approve) or owner (manage users). It's enforced in three places: navigation, each page, and database roles. The app's queries run as a role that can't change data or edit its own audit trail, and the sandbox runs as a role that can only read gold. To share, I send the link; interviewers sign in with Google." See [auth-and-sharing.md](auth-and-sharing.md).
+"Google sign-in, so there are no passwords to manage. Anyone who signs in is a read-only reviewer; owners promote people to preparer (upload, acknowledge, approve) or owner (manage users). It's enforced in three places: navigation, each page, and database roles. The app's queries run as a role that can't change data or edit its own audit trail, and the sandbox runs as a role that can only read gold. To share, I send the link: interviewers sign in with Google, or look around as a read-only guest with no account." See [auth-and-sharing.md](auth-and-sharing.md).
 
 **"Why medallion?"**
 "Because 'where did this number come from?' needs an answer at each step:
