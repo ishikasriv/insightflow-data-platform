@@ -27,6 +27,34 @@ def _url() -> str:
     return database_url()
 
 
+def hosted_database_problem() -> str | None:
+    """Hosted (an [auth] section in secrets) but no top-level DATABASE_URL secret: say why, in words.
+
+    Without this the app silently falls back to localhost, which doesn't exist on Streamlit Cloud,
+    and every page waits 30 seconds for a connection. Returns None when there is nothing to report."""
+    try:
+        secrets = st.secrets
+        if "auth" not in secrets or "DATABASE_URL" in secrets:
+            return None
+        nested = [name for name, section in secrets.items()
+                  if hasattr(section, "keys") and _contains_key(section, "DATABASE_URL")]
+    except FileNotFoundError:
+        return None
+    if nested:
+        return ("The `DATABASE_URL` secret is inside the `[" + nested[0] + "]` section, so the app can't see it. "
+                "Move the `DATABASE_URL = \"...\"` line to the top of the Secrets box, above every `[...]` "
+                "heading, then save and reboot the app.")
+    return ("Sign-in is set up but there is no `DATABASE_URL` secret. Add `DATABASE_URL = \"...\"` (the Supabase "
+            "session pooler address, port 5432, ending in `?sslmode=require`) at the top of the Secrets box, "
+            "above every `[...]` heading, then save and reboot the app.")
+
+
+def _contains_key(section, key: str) -> bool:
+    if key in section:
+        return True
+    return any(hasattr(v, "keys") and _contains_key(v, key) for v in section.values())
+
+
 @st.cache_resource(show_spinner=False)
 def _pool_for(url: str) -> ConnectionPool:
     return ConnectionPool(url, min_size=1, max_size=4, open=True, kwargs={"connect_timeout": 5})
