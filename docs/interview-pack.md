@@ -74,7 +74,7 @@ You can copy the SQL into psql or press Run it yourself and get the same answer.
 - lint
 - migrations
 - pipeline and its 59 checks
-- 116 tests
+- 119 tests
 - benchmark 38 of 38
 - a secret scan
 
@@ -112,7 +112,7 @@ The rule bronze = silver + quarantine + removed is an error-level check, so a ro
 "Versioned SQL, tests and lineage out of the box, and the warehouse stays portable. There's one small in-repo generic test instead of a package, so builds need no internet and every rule is readable in the repo."
 
 **"What does the AI do, and why doesn't it write SQL?" (M7)**
-"The model fills in a form, not a query. Groq's strict JSON schema means it can only return a metric id from the catalogue, a period, a comparison, breakdowns and filters, or 'not answerable' with a reason. Code then checks that the period resolves, that every filter value really exists in gold, and that the compiler accepts the request; only then does the same compiler as the Metrics page write the SQL. The model's second job is one sentence about the result, and a number guard throws that sentence away if it contains any number that isn't in the result. The page shows how the question was read, so a wrong reading is visible, and every question and plan is logged. LLM-written SQL can't be governed or benchmarked; a plan over a fixed catalogue can, so I measure plan accuracy on 41 questions, including 7 that must be refused." See [ai.md](ai.md).
+"The model fills in a form, not a query. Groq's strict JSON schema means it can only return a metric id from the catalogue, a period, a comparison, breakdowns and filters, or 'not answerable' with a reason. Code then checks that the period resolves, that every filter value really exists in gold, and that the compiler accepts the request; only then does the same compiler as the Metrics page write the SQL. The model's second job is one sentence about the result, and a number guard throws that sentence away if it contains any number that isn't in the result. The page shows how the question was read, so a wrong reading is visible, and every question and plan is logged. LLM-written SQL can't be governed or benchmarked; a plan over a fixed catalogue can, so I measure plan accuracy: 94–98% on 53 questions, including 9 that must be refused. I kept 12 questions back from tuning; they went from 8 to 12 of 12, so the prompt rules generalise. And because a period past the last closed month would compare a part-year with a full year, code cuts it and says so." See [ai.md](ai.md).
 
 **"What would you do differently?"**
 - Hand-check five anchor values in a spreadsheet, a reviewer who didn't write either side (not done yet).
@@ -127,6 +127,6 @@ The rule bronze = silver + quarantine + removed is an error-level check, so a ro
 | Checks | 59 (error + warn) · quality 99.4% |
 | Metrics | 23 governed, each one SQL statement |
 | Benchmark | 38 of 38 (35 of 35 before September is loaded) |
-| Tests | 116 |
-| AI plan cases | 41 (34 to answer, 7 to refuse) |
+| Tests | 119 |
+| AI plan accuracy | 94–98% on 53 questions over three runs · held-out 12 of 12 (was 8 of 12 before tuning) |
 | Fiscal year | starts July: FY27 = Jul 2026–Jun 2027 |

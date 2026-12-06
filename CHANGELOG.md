@@ -10,8 +10,12 @@
   - 15 questions per session, a daily cap (`AI_DAILY_LIMIT`, default 200), and 300 characters per question
   - plain messages when Groq's rate limit is hit or the key is rejected
   - migration 009 adds `audit.ai_log`, which the app can append to but not change
-- **Plan accuracy:** `make ai-eval` runs 41 questions (34 to answer, 7 to refuse) from `evaluation/ai_questions.yaml` and writes `evaluation/results/ai_eval.json`. Not run yet: it needs a Groq key.
-- 27 new tests (116 in all). They use a scripted model, so CI needs no key.
+- **Plan accuracy:** `make ai-eval` runs 53 questions (41 tuning, 12 held out) from `evaluation/ai_questions.yaml` and writes `evaluation/results/ai_eval.json`.
+  - With the first prompt: 75%, and 8 of 12 held out.
+  - After general prompt rules for "last month", trend vs period, and count vs rate: 94–98% over three runs, and 12 of 12 held out every time.
+- **Actuals cut:** a period past the reporting month is cut there for actuals, and the cut is shown, so a part-year is never compared with a full year.
+- **Example questions** ask straight away when clicked.
+- 30 new tests (119 in all). They use a scripted model, so CI needs no key.
 
 ## 2026-12-06: Guest access and screenshots
 - **Look around as a guest:** the sign-in screen offers a read-only Reviewer session with no Google account, so a portfolio visitor never meets a sign-in wall. Guests can't upload, acknowledge, approve or manage users; visits are logged as `guest_visit`. `GUEST_ACCESS = false` in the secrets turns it off. 9 new tests (89 in all).

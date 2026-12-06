@@ -59,12 +59,13 @@ with st.container(border=True):
     for i, ex in enumerate(EXAMPLES):
         if cols[i % 2].button(ex, key=f"ex{i}", width="stretch"):
             st.session_state.ask_text = ex
+            st.session_state.ask_now = True
     with st.form("ask"):
         question = st.text_input("Your question", key="ask_text", max_chars=MAX_QUESTION_CHARS,
                                  placeholder="e.g. Discount rate in EMEA vs last year, by month")
         go = st.form_submit_button("Ask", type="primary")
 
-if go and question.strip():
+if (go or st.session_state.pop("ask_now", False)) and question.strip():
     used = st.session_state.get("ask_count", 0)
     with lib.as_app() as conn:
         today = asked_today(conn)

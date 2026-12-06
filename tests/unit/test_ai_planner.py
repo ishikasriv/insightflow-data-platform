@@ -58,9 +58,9 @@ def test_prompt_lists_metrics_values_and_reporting_month():
 
 
 def test_a_good_plan_becomes_a_request_with_canonical_values():
-    r = to_request(plan(metric_id="NET_REVENUE", period="Q1 FY27", comparison="target", breakdown=["region"],
+    r = to_request(plan(metric_id="NET_REVENUE", period="Q4 FY26", comparison="target", breakdown=["region"],
                         filters=[{"dimension": "region", "values": ["emea", " north america "]}]), CAT, DIMS, RM)
-    assert (r.period.start, r.period.end) == ("2026-07", "2026-09")
+    assert (r.period.start, r.period.end) == ("2026-04", "2026-06")
     assert r.filters == {"region": ["EMEA", "North America"]} and r.breakdown == ["region"]
 
 
@@ -75,6 +75,22 @@ def test_a_good_plan_becomes_a_request_with_canonical_values():
 def test_bad_plans_are_refused_with_a_reason(kw, message):
     with pytest.raises(PlanError, match=message):
         to_request(plan(**kw), CAT, DIMS, RM)
+
+
+def test_actuals_past_the_reporting_month_are_cut_and_the_cut_is_said():
+    r = to_request(plan(period="FY27", comparison="prior_year"), CAT, DIMS, RM)
+    assert (r.period.start, r.period.end) == ("2026-07", "2026-08")
+    assert "Actuals run to Aug 2026" in r.assumptions
+
+
+def test_budget_metrics_keep_future_months():
+    r = to_request(plan(metric_id="BUDGET_REVENUE", period="FY27"), CAT, DIMS, RM)
+    assert (r.period.start, r.period.end) == ("2026-07", "2027-06") and r.assumptions == ""
+
+
+def test_a_period_wholly_after_the_actuals_is_refused():
+    with pytest.raises(PlanError, match="no actuals after Aug 2026"):
+        to_request(plan(period="2026-11"), CAT, DIMS, RM)
 
 
 def test_not_answerable_carries_the_models_reason():

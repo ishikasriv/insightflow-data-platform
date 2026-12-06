@@ -39,6 +39,7 @@ The prompt gives the model:
 
 ## Checks before anything runs (`src/insightflow/ai/planner.py`)
 - **The metric must exist,** and the **period must resolve** with the same resolver as the Metrics page.
+- **Actuals stop at the reporting month.** A period running past it is cut there, and the cut is shown as an assumption. For example, "this fiscal year" read as all of FY27 becomes Jul–Aug 2026; otherwise two months would be compared with a full prior year. A period wholly after the actuals is refused. Budget metrics keep future months.
 - **Every filter value must be a real value in gold,** matched without regard to case. For example, "emea" becomes `EMEA`, and "Mars" is refused with the list of known regions.
 - **The request must pass the compiler's own validation:** allowed dimensions, at most two breakdowns, and budget comparisons only by month or region.
 - **A refused plan runs no SQL.** The user sees why, and the refusal is logged.
@@ -78,13 +79,30 @@ The sentence model sees only the result's facts, as formatted strings: the value
 | `AI_DAILY_LIMIT` | 200 | questions per 24 hours, all users together |
 
 ## Measuring it: plan accuracy
-- **What:** `evaluation/ai_questions.yaml` has 41 questions:
-  - 34 with the exact request they should become
-  - 7 that must not run anything: a forecast, a "why", a missing metric, a single invoice, an injection attempt, the weather, and a budget split the budget doesn't have
+- **What:** `evaluation/ai_questions.yaml` has 53 questions:
+  - **41 tuning cases** (A01–A41): 34 with the exact request they should become, and 7 that must not run anything (a forecast, a "why", a missing metric, a single invoice, an injection attempt, the weather, and a budget split the budget doesn't have)
+  - **12 held-out cases** (H01–H12, 2 of them refusals), written after the first run and never used to tune the prompt
 - **How to run it:** `make ai-eval` runs every case through the planner and the same checks the app applies. No metric SQL runs. It writes `evaluation/results/ai_eval.json`.
 - **What counts as a pass:**
   - the same metric (some cases accept two, such as "sales"), the same resolved months, the comparison, the breakdowns in any order, and the filters
   - for the 7 refusal cases, nothing runs
 - **Why only plans are scored:** the numbers themselves come from the metric layer, which the metric benchmark already checks against independent ground truth.
 
-**Result:** not measured yet. It needs a Groq key, and the first run's figure goes here and in the README.
+## Results (`openai/gpt-oss-120b`, reporting month Aug 2026, 7 Dec 2026)
+
+| Prompt | All 53 | Should answer (44) | Should refuse (9) | Held out (12) |
+|---|---|---|---|---|
+| First prompt | 40 (75%) | 32 | 8 | 8 |
+| After the fixes below (3 runs) | **50–52 (94–98%)** | 42–43 | 8–9 | **12 in every run** |
+
+- **What the first run got wrong,** in three general patterns:
+  - "last month" was read as the month before the reporting month
+  - a period phrase ("over the last 12 months", "vs last year") was read as a request for a monthly trend
+  - counts and rates were confused ("orders shipped on time" became the on-time rate), and so were money and units ("how much did they buy")
+- **The fixes:** general rules in the prompt for each pattern, a firmer "why questions are not answerable" rule, and the actuals cut above (in code).
+- **Why the held-out set matters:** it was written before any tuning and never tuned against. It went from 8 of 12 to 12 of 12, which says the rules generalise rather than memorise the tuning cases.
+- **Run-to-run variation:** the same question can get a different plan on another run, even at temperature 0. That's why the result is a range over three runs.
+- **What still slips:**
+  - "Why did the on-time rate drop…?" is sometimes answered with the on-time rate instead of being refused. That's harmless (it shows a real number with its receipt), but it's not what was asked.
+  - "Opex as a percentage of revenue over the last 12 months" sometimes gets a monthly breakdown. Also harmless: the total is still shown.
+- **Cost:** a typical question makes 2 model calls and uses about 2,700 tokens. A planned and answered question takes about 2 seconds.

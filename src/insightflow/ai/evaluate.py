@@ -14,7 +14,14 @@ from pathlib import Path
 import psycopg
 import yaml
 
-from insightflow.ai.planner import Complete, PlanError, load_dimension_values, plan_question, to_request
+from insightflow.ai.planner import (
+    Complete,
+    PlanError,
+    clip_to_actuals,
+    load_dimension_values,
+    plan_question,
+    to_request,
+)
 from insightflow.config import ROOT
 from insightflow.metrics import registry
 from insightflow.metrics.periods import resolve
@@ -34,13 +41,15 @@ class CaseResult:
     tokens: int | None
 
 
-def _check(case: dict, req, reporting_month: str) -> str:
+def _check(case: dict, req, cat, reporting_month: str) -> str:
     """'' when the request matches the case, else what differs."""
     diffs = []
     allowed = case.get("metric_any") or [case["metric"]]
     if req.metric_id not in allowed:
         diffs.append(f"metric {req.metric_id}, expected {' or '.join(allowed)}")
-    want = resolve(str(case.get("period", "latest")), reporting_month)
+    # the app cuts actuals at the reporting month, so the expected period is cut the same way
+    want, _ = clip_to_actuals(resolve(str(case.get("period", "latest")), reporting_month), req.metric_id, cat,
+                              reporting_month)
     if (req.period.start, req.period.end) != (want.start, want.end):
         diffs.append(f"period {req.period.start}..{req.period.end}, expected {want.start}..{want.end}")
     if req.comparison != case.get("compare", "none"):
@@ -70,7 +79,7 @@ def run(conn: psycopg.Connection, complete: Complete, model: str, cases_path: Pa
             if case.get("refuse"):
                 passed, why = False, f"ran {req.metric_id} ({req.period.label}) instead of refusing"
             else:
-                why = _check(case, req, rm)
+                why = _check(case, req, cat, rm)
                 passed = not why
         except PlanError as e:
             passed = bool(case.get("refuse"))
@@ -88,6 +97,10 @@ def run(conn: psycopg.Connection, complete: Complete, model: str, cases_path: Pa
                        "passed": sum(r.passed for r, c in zip(results, cases, strict=True) if not c.get("refuse"))},
         "should_refuse": {"cases": sum(bool(c.get("refuse")) for c in cases),
                           "passed": sum(r.passed for r, c in zip(results, cases, strict=True) if c.get("refuse"))},
+        "tuning_set": {"cases": sum(not c.get("holdout") for c in cases),
+                       "passed": sum(r.passed for r, c in zip(results, cases, strict=True) if not c.get("holdout"))},
+        "holdout": {"cases": sum(bool(c.get("holdout")) for c in cases),
+                    "passed": sum(r.passed for r, c in zip(results, cases, strict=True) if c.get("holdout"))},
         "results": [asdict(r) for r in results],
     }
     out.parent.mkdir(parents=True, exist_ok=True)

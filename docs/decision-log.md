@@ -203,7 +203,7 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
 - **Alternative:** publish the Google app so anyone can sign in. Still worth doing, but it keeps a sign-in step between a recruiter and the demo.
 
 ## DEC-022: The AI fills in a request form; code checks it; a guard checks its sentence
-- **Date:** 2026-12-07 · **Status:** ✅ Built (plan accuracy to be measured with a Groq key)
+- **Date:** 2026-12-07 · **Status:** ✅ Done. Plan accuracy 94–98% over three runs on 53 questions; held-out 12 of 12 (see docs/ai.md)
 - **What:**
   - Groq's `openai/gpt-oss-120b` returns a metric request under a strict JSON schema: the metric id is an enum of the catalogue, plus the period, comparison, breakdowns, filters, or "not answerable".
   - Code checks it. The period must resolve, filter values must exist in gold, and the compiler must accept the request. Then the same compiler as the Metrics page runs it.

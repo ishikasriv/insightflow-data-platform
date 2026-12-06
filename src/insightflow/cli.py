@@ -142,6 +142,7 @@ def _ai_eval(a) -> None:
     print(f"\nPlan accuracy ({model}, reporting month {s['reporting_month']}): {s['passed']} of {s['cases']} "
           f"({s['accuracy']:.0%}). Answerable {s['answerable']['passed']}/{s['answerable']['cases']}, "
           f"refused correctly {s['should_refuse']['passed']}/{s['should_refuse']['cases']}. "
+          f"Held-out cases {s['holdout']['passed']}/{s['holdout']['cases']}. "
           "Details: evaluation/results/ai_eval.json")
 
 
