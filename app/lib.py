@@ -28,8 +28,20 @@ def _url() -> str:
 
 
 @st.cache_resource(show_spinner=False)
+def _pool_for(url: str) -> ConnectionPool:
+    return ConnectionPool(url, min_size=1, max_size=4, open=True, kwargs={"connect_timeout": 5})
+
+
 def pool() -> ConnectionPool:
-    return ConnectionPool(_url(), min_size=1, max_size=4, open=True, kwargs={"connect_timeout": 5})
+    """One pool per database address. Keyed by the address, so changing the DATABASE_URL secret
+    takes effect on the next rerun instead of reusing a pool cached before the secret existed."""
+    return _pool_for(_url())
+
+
+def db_host() -> str:
+    """The database host only (never the user or password), for error messages."""
+    from urllib.parse import urlparse
+    return urlparse(_url()).hostname or "unknown host"
 
 
 def query(sql: str, params: dict | tuple | None = None) -> pd.DataFrame:
@@ -113,7 +125,12 @@ def no_data_notice() -> bool:
     try:
         n = scalar("SELECT count(*) FROM ops.pipeline_runs WHERE quality_score IS NOT NULL")
     except psycopg.Error as e:
-        st.error(f"Can't reach the database: {e}. Is Postgres.app running and `make db-init` done?")
+        host = db_host()
+        if host in ("localhost", "127.0.0.1"):
+            st.error(f"Can't reach the database on {host}: {e}. Is Postgres.app running and `make db-init` done?")
+        else:
+            st.error(f"Can't reach the database at {host}: {e}. Check the DATABASE_URL secret "
+                     "(the session pooler on port 5432), then reboot the app.")
         return True
     if not n:
         st.info("No pipeline run yet. Run `make generate pipeline` in a terminal, or upload files on the Upload page.")
