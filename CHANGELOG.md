@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08: A tidier sign-in screen
+- **Sign-in screen no longer lists page files.** Streamlit automatically lists every file in a folder named `pages/` until `st.navigation` runs. The sign-in screen stops before that, so its sidebar showed raw names (admin, upload, ask, …). Nothing was exposed: opening those links without signing in led back to sign-in.
+- **Fix:** the page files moved from `app/pages/` to `app/views/`, which Streamlit doesn't list. The menu after sign-in, and for guests, is unchanged.
+- The Ask page is now included in the app smoke tests (120 tests in all).
+
 ## 2026-12-07: M7 AI questions (Groq)
 - **Ask a question page:**
   - A plain-English question becomes a metric request, filled in by Groq's `openai/gpt-oss-120b` under a strict JSON schema.
