@@ -9,7 +9,7 @@ SHELL := env PATH=$(PATH) /bin/bash
 
 IF := uv run insightflow
 
-.PHONY: setup doctor db-init generate load pipeline dq-report benchmark metric-demo app lineage docs status test lint
+.PHONY: setup doctor db-init generate load pipeline dq-report benchmark ai-eval metric-demo app lineage docs status test lint
 
 # dbt's profile reads the database user from IF_DB_USER (the pipeline sets it from DATABASE_URL).
 export IF_DB_USER ?= $(USER)
@@ -41,6 +41,9 @@ dq-report:        ## Data-quality report for the latest pipeline run
 
 benchmark:        ## Check every metric case against the independent ground truth (data/sources)
 	$(IF) benchmark --data data/sources
+
+ai-eval:          ## Plan accuracy of the AI questions (needs GROQ_API_KEY in .env; ~6 minutes on the free tier)
+	$(IF) ai-eval
 
 metric-demo:      ## Example: net revenue vs budget by region, with receipt and runnable SQL
 	$(IF) metric NET_REVENUE --period latest --by region --compare target

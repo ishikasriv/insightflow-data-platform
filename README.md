@@ -25,7 +25,7 @@ This is the data-engineering rebuild of the InsightFlow AI product prototype (a 
 ![The dbt lineage graph from bronze through silver to gold](docs/images/lineage.png)
 
 ## Status
-**M0–M6 done. The demo is live** at https://insightflow-data-platform.streamlit.app, with Google sign-in on Streamlit Community Cloud and the database on Supabase (US East). How it's deployed, and what went wrong on the first deploy: [docs/deployment.md](docs/deployment.md). Next: M7, AI questions with Groq.
+**M0–M7 built. The demo is live** at https://insightflow-data-platform.streamlit.app, with Google sign-in on Streamlit Community Cloud and the database on Supabase (US East). How it's deployed, and what went wrong on the first deploy: [docs/deployment.md](docs/deployment.md). M7 adds plain-English questions through Groq's free API; the model only fills in a metric request and never writes SQL ([docs/ai.md](docs/ai.md)). Plan accuracy: **94–98% over three runs on 53 questions, and 12 of 12 on held-out questions** (`make ai-eval`).
 
 - **Sign-in and roles:** Google sign-in, or a read-only guest visit with no account; reviewer / preparer / owner, enforced in the UI, in each page, and by database roles. The app can't change data or edit its own audit trail. See [docs/auth-and-sharing.md](docs/auth-and-sharing.md).
 - **CI:** every push rebuilds everything from scratch, runs all checks and tests, and requires the benchmark to pass 38 of 38.
@@ -36,6 +36,7 @@ This is the data-engineering rebuild of the InsightFlow AI product prototype (a 
 |---|---|
 | **Home** | Three confidence tiles (metric accuracy, data-quality score, open differences) and row counts per layer |
 | **Metrics** | Pick a metric, period, breakdown, filters and comparison. You get the number, a chart, the receipt, the SQL behind it, and **Run it yourself**, which re-runs that SQL as a read-only role and confirms it matches |
+| **Ask a question** | A question in plain English becomes a checked metric request; the answer shows how it was read, plus the same receipt, SQL and **Run it yourself**. A number guard checks the AI's sentence |
 | **Reconciliation** | Differences between the revenue and margin reports; acknowledge them with a reason; month-end sign-off (a reason is required while differences are open) |
 | **SQL sandbox** | Query gold directly: read-only, gold only, 5 s and 1,000-row limits |
 | **Layers & lineage** | The dbt lineage graph; browse any table; trace one invoice line from gold back to its raw bronze row and file |
@@ -50,9 +51,11 @@ This is the data-engineering rebuild of the InsightFlow AI product prototype (a 
 - **59 data-quality checks** with results stored per run and a quality score. Current: **99.4%, 58 of 59 passed**. The 1 warning is the planted £49k APAC reconciliation gap in Aug 2026.
 - **Metric layer:** 23 governed metrics, each compiled to **one parameterised SQL statement on gold**. Every result has a receipt and a runnable copy of its SQL that gives the same number in psql. Every query is logged.
 - **Confidence:** **100% metric accuracy (35 of 35 cases)** against an independent pure-Python calculation on the raw files. A negative-control test proves the benchmark catches a 1p error.
-- **Tests:** 89 passing (unit, plus end-to-end runs on throwaway databases).
+- **AI questions:** the model fills in a strict request form (metric, period, comparison, breakdowns, filters); code checks it against the catalogue and gold before the same compiler runs it. Plan accuracy 94–98% on 53 questions (12 of 12 held out); every should-refuse question refused in the final run, including a prompt injection.
+- **Tests:** 119 passing (unit, plus end-to-end runs on throwaway databases).
 
 Read more:
+- [docs/ai.md](docs/ai.md): AI questions: the request form, the checks, the number guard, plan accuracy
 - [docs/interview-pack.md](docs/interview-pack.md): the story, demo script and answers to likely questions
 - [docs/deployment.md](docs/deployment.md): the hosted demo (Supabase + Streamlit Community Cloud)
 - [docs/scaling.md](docs/scaling.md): what changes as data, users and customers grow
@@ -137,6 +140,6 @@ psql -d insightflow -c "select _source_row_number, invoice_date, gross_sales, _r
 | M4 | Streamlit app | Every KPI's "Run it yourself" matches |
 | M5 | Google login, roles, CI | A Reviewer can't upload; CI green |
 | M6 | Hosted demo (Supabase + Streamlit Community Cloud), interview pack | Public URL with Google login |
-| M7 | AI questions via Groq, planning only, never writing SQL | Plan accuracy measured |
+| M7 | AI questions via Groq, planning only, never writing SQL | Plan accuracy measured: 94–98%, held-out 12 of 12 |
 
 Details: the approved plan is summarised in `docs/decision-log.md`. The architecture docs grow with each milestone in `docs/`.

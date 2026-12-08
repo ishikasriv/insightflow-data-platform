@@ -55,6 +55,11 @@ if data is not None:
     ru = need["[auth] redirect_uri"] or ""
     if ru and not (ru.startswith("https://") and ru.endswith(".streamlit.app/oauth2callback")):
         problems.append("[auth] redirect_uri: should be https://<app>.streamlit.app/oauth2callback")
+    groq = data.get("GROQ_API_KEY")
+    if groq is None and "GROQ_API_KEY" in str(data.get("auth", {})):
+        problems.append("GROQ_API_KEY: it's under a [section]; move it above every [ ] heading")
+    elif groq is not None and (not isinstance(groq, str) or not groq.startswith("gsk_") or groq != groq.strip()):
+        problems.append("GROQ_API_KEY: optional, but if set it should start with gsk_ and have no spaces")
     cid = need["[auth.google] client_id"] or ""
     if cid and not cid.endswith(".apps.googleusercontent.com"):
         problems.append("[auth.google] client_id: should end in .apps.googleusercontent.com")

@@ -49,6 +49,7 @@ flowchart LR
      - `redirect_uri`: the hosted callback
      - `cookie_secret`: a fresh random string
      - the Google client ID and secret
+     - optional, for AI questions: `GROQ_API_KEY`, above the `[auth]` heading (see [ai.md](ai.md))
 
    Community Cloud installs from `uv.lock`, the first dependency file it looks for, so it gets the same versions as CI.
 6. **Check it.** Open the URL and sign in with Google. You should land as owner. Then check:
@@ -78,10 +79,19 @@ uv run python scripts/check_secrets.py
 ```
 It prints only problems and line numbers, never values. When it says OK, copy the whole file into Streamlit → app Settings → Secrets, replacing everything there, and reboot the app.
 
+### Adding AI questions to a running deploy (M7)
+1. Re-run the seed workflow once, which applies migration 009 (`audit.ai_log`). Files already loaded are skipped:
+   ```bash
+   gh workflow run seed-hosted.yml
+   ```
+   Without the migration, the Ask page still answers but can't log questions or enforce the daily cap.
+2. In Streamlit Cloud → app → **Settings** → **Secrets**, add `GROQ_API_KEY = "gsk_..."` on its own line **above** `[auth]`, and save. Check the file first with `uv run python scripts/check_secrets.py`.
+
 ## Running costs and limits
 - **Cost:** £0. The free tiers are enough for ~30k rows and a handful of viewers.
 - **Supabase pausing:** free projects pause after about a week without activity. `keep-alive.yml` reads one row on Mondays and Thursdays. Before an interview, open the app once anyway.
 - **Community Cloud memory:** limited. The heaviest thing the app does is the Upload page running dbt in-process; that's fine at this size, and the move-out path is in [scaling.md](scaling.md).
+- **Groq free tier:** about 30 requests a minute and 1,000 a day for `openai/gpt-oss-120b`; each question uses two. The app caps questions per session (15) and per day (`AI_DAILY_LIMIT`).
 - **Cold start:** an app nobody opened for a while sleeps; the first visit wakes it in under a minute.
 
 ## Rehearsal: proving it works on a non-superuser login

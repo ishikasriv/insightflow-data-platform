@@ -127,6 +127,25 @@ def _metric(a) -> None:
     print(q["runnable_sql"] + ";")
 
 
+def _ai_eval(a) -> None:
+    import os
+
+    from insightflow.ai.evaluate import run
+    from insightflow.ai.groq_client import DEFAULT_MODEL, groq_complete
+    from insightflow.db import connect
+    key = os.environ.get("GROQ_API_KEY")
+    if not key:
+        raise SystemExit("Set GROQ_API_KEY (in .env) first: a free key from console.groq.com.")
+    model = a.model or os.environ.get("GROQ_MODEL", DEFAULT_MODEL)
+    with connect() as conn:
+        s = run(conn, groq_complete(key, model, max_retries=6), model, pause_s=a.pause)
+    print(f"\nPlan accuracy ({model}, reporting month {s['reporting_month']}): {s['passed']} of {s['cases']} "
+          f"({s['accuracy']:.0%}). Answerable {s['answerable']['passed']}/{s['answerable']['cases']}, "
+          f"refused correctly {s['should_refuse']['passed']}/{s['should_refuse']['cases']}. "
+          f"Held-out cases {s['holdout']['passed']}/{s['holdout']['cases']}. "
+          "Details: evaluation/results/ai_eval.json")
+
+
 def _benchmark(a) -> None:
     from insightflow.benchmark import run_benchmark
     from insightflow.db import connect
@@ -194,6 +213,10 @@ def main(argv=None) -> None:
     bm.add_argument("--data", action="append", default=None,
                     help="folder(s) of raw files that were loaded (default: data/sources)")
     bm.set_defaults(fn=_benchmark)
+    ae = sub.add_parser("ai-eval", help="Plan accuracy of the AI questions (needs GROQ_API_KEY)")
+    ae.add_argument("--model", default=None, help="Groq model id (default: GROQ_MODEL or openai/gpt-oss-120b)")
+    ae.add_argument("--pause", type=float, default=8.0, help="seconds between questions (free-tier token limit)")
+    ae.set_defaults(fn=_ai_eval)
     sub.add_parser("lineage", help="Write docs/lineage.md (Mermaid) from the dbt manifest").set_defaults(fn=_lineage)
     sub.add_parser("status", help="Show bronze row counts and recent loads").set_defaults(fn=_status)
     a = ap.parse_args(argv)
