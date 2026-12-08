@@ -19,8 +19,8 @@ from insightflow.pipeline.run import run_pipeline
 
 TEST_DB = "insightflow_test_app"
 APP = str(ROOT / "app" / "streamlit_app.py")
-PAGES = ["pages/home.py", "pages/metrics.py", "pages/reconciliation.py", "pages/sql_sandbox.py", "pages/layers.py",
-         "pages/data_quality.py", "pages/profiling.py", "pages/pipeline_runs.py", "pages/upload.py"]
+PAGES = ["views/home.py", "views/metrics.py", "views/reconciliation.py", "views/sql_sandbox.py", "views/layers.py",
+         "views/data_quality.py", "views/profiling.py", "views/pipeline_runs.py", "views/upload.py", "views/ask.py"]
 
 
 def _url(db):
@@ -77,14 +77,14 @@ def test_home_shows_confidence_tiles(db_url):
 
 def test_metric_delta_arrow_follows_the_sign(db_url):
     """Regression: the typographic minus made Streamlit draw a green up-arrow for a −7.7% variance."""
-    at = _app("pages/metrics.py")
+    at = _app("views/metrics.py")
     at.selectbox[2].select("vs budget").run()
     kpi = at.metric[0]
     assert kpi.delta.startswith("-£58,948.84 (−7.7%)")   # ASCII minus first -> down arrow
 
 
 def test_metrics_page_value_and_run_it_yourself(db_url):
-    at = _app("pages/metrics.py")
+    at = _app("views/metrics.py")
     kpi = at.metric[0]
     assert kpi.value == "£707,951.16"                     # net revenue, latest month (Aug 2026)
     assert "Aug 2026" in kpi.label
@@ -95,14 +95,14 @@ def test_metrics_page_value_and_run_it_yourself(db_url):
 
 
 def test_metrics_page_refuses_budget_by_product(db_url):
-    at = _app("pages/metrics.py")
+    at = _app("views/metrics.py")
     at.selectbox[2].select("vs budget").run()            # Compare
     at.multiselect[0].select("product").run()            # Break down by
     assert any("budget isn't split by product" in w.value for w in at.warning)
 
 
 def test_sandbox_is_gold_only(db_url):
-    at = _app("pages/sql_sandbox.py")
+    at = _app("views/sql_sandbox.py")
     at.text_area[0].input("SELECT count(*) FROM bronze.revenue_invoices").run()
     next(b for b in at.button if b.label == "Run").click().run()
     assert any("only read the gold schema" in e.value for e in at.error)
@@ -120,7 +120,7 @@ def as_role(monkeypatch):
 
 def test_reviewer_is_read_only(db_url, as_role):
     as_role("reviewer")
-    at = _app("pages/reconciliation.py")
+    at = _app("views/reconciliation.py")
     assert not at.exception
     labels = [b.label for b in at.button]
     assert "Approve month" not in labels and "Acknowledge" not in labels
@@ -129,13 +129,13 @@ def test_reviewer_is_read_only(db_url, as_role):
 
 def test_owner_sees_admin_page(db_url, as_role):
     as_role("owner")
-    at = _app("pages/admin.py")
+    at = _app("views/admin.py")
     assert not at.exception
     assert at.title[0].value == "Users & activity"
 
 
 def test_signoff_requires_reason_with_open_differences(db_url):
-    at = _app("pages/reconciliation.py")
+    at = _app("views/reconciliation.py")
     approve = next(b for b in at.button if b.label == "Approve month")
     approve.click().run()
     assert any("give a reason" in e.value for e in at.error)
