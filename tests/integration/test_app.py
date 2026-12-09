@@ -3,6 +3,7 @@ backfill loaded: every page renders without errors, the Metrics page shows the r
 "Run it yourself" matches, the sandbox refuses non-gold access, and sign-off enforces a reason.
 """
 import os
+import re
 import tempfile
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
@@ -68,7 +69,8 @@ def test_every_page_renders(db_url, page):
 
 def test_home_shows_confidence_tiles(db_url):
     at = _app()
-    labels = {m.label: m.value for m in at.metric}
+    # labels start with a Material icon, e.g. ":material/verified: Data-quality score"
+    labels = {re.sub(r"^:material/\w+: ", "", m.label): m.value for m in at.metric}
     assert labels["Data-quality score"] == "99.4%"
     assert labels["Open reconciliation differences"] == "1"
     # regression: a DataFrame column named "at" once rendered as "<pandas...iLocIndexer object>"
@@ -89,7 +91,7 @@ def test_metrics_page_value_and_run_it_yourself(db_url):
     assert kpi.value == "£707,951.16"                     # net revenue, latest month (Aug 2026)
     assert "Aug 2026" in kpi.label
     assert any("SUM(" in c.value for c in at.code)         # the SQL is shown
-    next(b for b in at.button if b.label.startswith("▶ Run it yourself")).click().run()
+    next(b for b in at.button if b.label.startswith("Run it yourself")).click().run()
     assert not at.exception
     assert any("matches the number above" in s.value for s in at.success)
 

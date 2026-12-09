@@ -47,6 +47,16 @@ def merge_patterns(p) -> str:
     return ", ".join(f"{k}: {v:,}" for k, v in sorted(p.items(), key=lambda kv: -kv[1]))
 
 
+bronze_rows = lib.scalar(f'SELECT count(*) FROM bronze."{source}"')          # names from the fixed map above
+silver_rows = lib.scalar(f'SELECT count(*) FROM silver."{pairs[source]}"')
+cols_n = lib.scalar("""SELECT count(DISTINCT column_name) FROM ops.column_profiles
+                       WHERE layer = 'bronze' AND table_name = %s""", (source,))
+lib.kpi_cards([
+    ("table_rows", "Bronze rows", f"{int(bronze_rows):,}", "as received, every load"),
+    ("filter_alt", "Silver rows", f"{int(silver_rows):,}", "typed, cleaned, de-duplicated"),
+    ("view_column", "Columns profiled", int(cols_n or 0), "type, gaps, range, patterns"),
+])
+
 c1, c2 = st.columns(2)
 for col, layer, table in ((c1, "bronze", source), (c2, "silver", pairs[source])):
     with col:

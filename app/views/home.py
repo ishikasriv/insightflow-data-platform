@@ -23,19 +23,19 @@ st.subheader("Can I trust these numbers?")
 c1, c2, c3 = st.columns(3)
 with c1, st.container(border=True):
     if bench.empty:
-        st.metric("Metric accuracy", "not run", help="Run `make benchmark`.")
+        st.metric(":material/target: Metric accuracy", "not run", help="Run `make benchmark`.")
     else:
         b = bench.iloc[0]
-        st.metric("Metric accuracy", lib.fmt_pct(b.accuracy),
+        st.metric(":material/target: Metric accuracy", lib.fmt_pct(b.accuracy),
                   help="Share of benchmark cases where the platform's SQL matches an independent calculation "
                        "on the raw files.")
         st.caption(f"{b.passed} of {b.passed + b.failed} cases match · {b.skipped} skipped · {b.run_at}")
 with c2, st.container(border=True):
-    st.metric("Data-quality score", lib.fmt_pct(run["quality_score"]),
+    st.metric(":material/verified: Data-quality score", lib.fmt_pct(run["quality_score"]),
               help="Weighted share of checks passed (error checks weigh 3, warnings 1).")
     st.caption(f"{dq.passed} of {dq.checks} checks passed · {dq.failed} failed · run {run['started_at']}")
 with c3, st.container(border=True):
-    st.metric("Open reconciliation differences", open_n,
+    st.metric(":material/balance: Open reconciliation differences", open_n,
               help="Months and regions where two source reports disagree beyond tolerance.")
     st.caption(f"{ack_n} acknowledged · revenue report vs margin report, net sales by month × region")
 
@@ -57,10 +57,11 @@ layers = lib.query("""
            (SELECT count(*) FROM gold.fct_sales_line) + (SELECT count(*) FROM gold.fct_margin_line)
          + (SELECT count(*) FROM gold.fct_operations_monthly) + (SELECT count(*) FROM gold.fct_expense)
          + (SELECT count(*) FROM gold.fct_budget_monthly)""")
+LAYER_ICONS = {"Bronze": "database", "Silver": "filter_alt", "Set aside": "inventory_2", "Gold facts": "star"}
 cols = st.columns(len(layers))
 for col, row in zip(cols, layers.itertuples(), strict=True):
     with col, st.container(border=True):
-        st.metric(row.layer, f"{int(row.rows):,}")
+        st.metric(f":material/{LAYER_ICONS.get(row.layer, 'table')}: {row.layer}", f"{int(row.rows):,}")
         st.caption(row.what)
 st.caption("Bronze = silver + set aside, for every source report, on every run (checked by "
            "`assert_row_count_balance`).")

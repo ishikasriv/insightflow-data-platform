@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><defs>    <linearGradient id="T" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E2F35"/><stop offset="1" stop-color="#0C0D0F"/></linearGradient>
+    <linearGradient id="S" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="O" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C2410C"/><stop offset="0.55" stop-color="#FF5F1F"/><stop offset="1" stop-color="#FFB38A"/></linearGradient>
+    <radialGradient id="G"><stop offset="0" stop-color="#FFC6A8"/><stop offset="1" stop-color="#FF5F1F" stop-opacity="0"/></radialGradient></defs><rect x="1" y="1" width="46" height="46" rx="13" fill="url(#T)"/><rect x="1" y="1" width="46" height="46" rx="13" fill="url(#S)"/><rect x="1.5" y="1.5" width="45" height="45" rx="12.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>
+<path d="M8 14 C18 14 20 22 29 23" stroke="#8C3A1C" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<path d="M8 24 C16 24 20 24 29 24" stroke="#CF5425" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<path d="M8 34 C18 34 20 26 29 25" stroke="#FF8A57" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<circle cx="34.5" cy="24" r="9" fill="url(#G)" opacity="0.85"/>
+<path d="M34.5 15.5 C35.3 21 36 22.6 41.5 24 C36 25.4 35.3 27 34.5 32.5 C33.7 27 33 25.4 27.5 24 C33 22.6 33.7 21 34.5 15.5 Z" fill="#FFF1E8"/>
+</svg>

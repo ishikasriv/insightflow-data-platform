@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10: Dark glass theme
+- **Theme** (`.streamlit/config.toml`): near-black canvas, charcoal panels, one poppy-orange accent (`#FF5F1F`), Inter and JetBrains Mono, warm table headers, and chart palettes to match.
+- **Glass styling** (`app/theme.py`): frosted sidebar, header, cards, forms, tabs, buttons and inputs over a slowly drifting orange light; menu icons in glass tiles; a section label and orange rule above each page title; cards rise in on load and lift on hover (off for anyone who prefers reduced motion).
+- **Logo:** InsightFlow AI, three data lines flowing into an AI spark (`app/static/`), in the sidebar, browser tab and sign-in card.
+- **Menu icons:** Material icons instead of emoji.
+- **Sign-in screen:** a centred glass card with the logo, feature chips and the two buttons.
+- **Sidebar:** a profile card with avatar, role badge and how you got in (Google, guest or local).
+- **Headline cards** with icons on Home, Data quality, Reconciliation, Pipeline runs and Profiling (`lib.kpi_cards`).
+- **Charts** (`app/charts.py`): orange gradient trends and bars, grouped bars on Reconciliation, quiet axes.
+- **Receipt** as a tidy definition list; SQL highlighted in theme colours; **Run it yourself** is the main orange button; the Ask page explains its three steps.
+- **Lineage graph** in dark colours, layers told apart by outline.
+
 ## 2026-12-08: A tidier sign-in screen
 - **Sign-in screen no longer lists page files.** Streamlit automatically lists every file in a folder named `pages/` until `st.navigation` runs. The sign-in screen stops before that, so its sidebar showed raw names (admin, upload, ask, …). Nothing was exposed: opening those links without signing in led back to sign-in.
 - **Fix:** the page files moved from `app/pages/` to `app/views/`, which Streamlit doesn't list. The menu after sign-in, and for guests, is unchanged.

@@ -1,6 +1,7 @@
 import uuid
 
 import auth
+import charts
 import lib
 import streamlit as st
 
@@ -20,15 +21,16 @@ df = lib.query("""SELECT month, region, value_a::float AS revenue_report, value_
                          to_char(ack_at, 'YYYY-MM-DD HH24:MI') AS ack_at
                   FROM ops.reconciliation WHERE run_id = %s ORDER BY month, region""", (run["run_id"],))
 open_df = df[df.status == "open"]
-c1, c2, c3 = st.columns(3)
-c1.metric("Open differences", len(open_df))
-c2.metric("Acknowledged", int((df.status == "acknowledged").sum()))
-c3.metric("Within tolerance", int((df.status == "ok").sum()))
+lib.kpi_cards([
+    ("error", "Open differences", len(open_df), "flagged until someone gives a reason"),
+    ("fact_check", "Acknowledged", int((df.status == "acknowledged").sum()), "reviewed, with a reason on record"),
+    ("check_circle", "Within tolerance", int((df.status == "ok").sum()), "months × regions that agree"),
+])
 st.caption("Tolerance: a difference is flagged when it's more than £1 and more than 0.5% of the revenue-report value. "
            "Budget is never reconciled against actuals.")
 
-chart = df.assign(month=df.month).pivot_table(index="month", columns="region", values="diff", aggfunc="sum")
-st.bar_chart(chart, height=220)
+chart = df.groupby(["month", "region"], as_index=False)["diff"].sum()
+charts.grouped(chart, "month", "diff", "region", height=230, y_title="difference £")
 
 st.subheader("Differences that need a look")
 flagged = df[df.status != "ok"]

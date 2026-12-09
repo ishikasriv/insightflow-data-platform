@@ -1,3 +1,4 @@
+import charts
 import lib
 import psycopg
 import streamlit as st
@@ -19,18 +20,19 @@ res = lib.query("""SELECT c.layer, c.kind, c.severity, r.status, r.failures, c.m
 res["check"] = res.check_id.str.split(".").str[2]
 passed, total = int((res.status == "pass").sum()), len(res)
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Quality score", lib.fmt_pct(run["quality_score"]))
-c2.metric("Checks passed", f"{passed} / {total}")
-c3.metric("Warnings", int((res.status == "warn").sum()))
-c4.metric("Failed", int(res.status.isin(["fail", "error"]).sum()))
+lib.kpi_cards([
+    ("verified", "Quality score", lib.fmt_pct(run["quality_score"]), "error checks weigh 3, warnings 1"),
+    ("task_alt", "Checks passed", f"{passed} / {total}", "dbt tests on this run"),
+    ("warning", "Warnings", int((res.status == "warn").sum()), "need a human look"),
+    ("block", "Failed", int(res.status.isin(["fail", "error"]).sum()), "the data is wrong; the run fails"),
+])
 st.caption(f"Pipeline run {str(run['run_id'])[:8]} · {run['started_at']} · {run['status']}. Score: error checks "
            "weigh 3, warnings 1. Error = the data is wrong (run fails). Warn = needs a human look.")
 
-trend = lib.query("""SELECT started_at AS run, quality_score * 100 AS score FROM ops.pipeline_runs
-                     WHERE quality_score IS NOT NULL ORDER BY started_at""")
+trend = lib.query("""SELECT to_char(started_at, 'DD Mon HH24:MI') AS run, quality_score * 100 AS score
+                     FROM ops.pipeline_runs WHERE quality_score IS NOT NULL ORDER BY started_at""")
 if len(trend) > 1:
-    st.line_chart(trend, x="run", y="score", height=160)
+    charts.trend(trend, "run", "score", height=170, y_title="quality score %")
 
 st.subheader("Checks")
 show = st.segmented_control("Show", ["Not passing", "All"], default="Not passing")
