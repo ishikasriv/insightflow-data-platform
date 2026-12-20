@@ -1,10 +1,37 @@
+# Dark "control room" theme: near-black canvas, charcoal surfaces, one poppy-orange accent.
+# The glass effects and anything the theme can't express live in app/theme.py.
 [theme]
-base = "light"
-primaryColor = "#4F46E5"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F5F6FA"
-textColor = "#0F172A"
-font = "sans serif"
+base = "dark"
+primaryColor = "#FF5F1F"                 # poppy orange: the only loud colour
+backgroundColor = "#08080A"              # page canvas, near black
+secondaryBackgroundColor = "#17181B"     # charcoal: inputs, code, dataframe header
+textColor = "#ECE8E3"                    # warm off-white
+linkColor = "#FF8A57"
+codeTextColor = "#F2B38F"
+codeBackgroundColor = "#141518"
+borderColor = "#26282D"
+dataframeBorderColor = "#24262B"
+dataframeHeaderBackgroundColor = "#1E1511"     # warm charcoal, a hint of the accent
+dataframeHeaderTextColor = "#FFB38A"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "10px"
+buttonRadius = "10px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+metricValueFontWeight = 650
+greenColor = "#4CC38A"
+redColor = "#F0645A"
+orangeColor = "#FF5F1F"
+chartCategoricalColors = ["#FF5F1F", "#8FA3B8", "#E9B872", "#6C7A89", "#FF8A57", "#B9C4CF", "#C2410C", "#D9D2C5"]
+chartSequentialColors = ["#2A1810", "#4A2315", "#6B2E18", "#8C3A1C", "#AE4720", "#CF5425", "#FF5F1F", "#EC7A4E", "#F3A07C", "#F8C7AE"]
+
+[theme.sidebar]
+backgroundColor = "#101113"
+secondaryBackgroundColor = "#1A1B1F"
+borderColor = "#1F2125"
 
 [server]
 headless = true

@@ -83,6 +83,14 @@ if (go or st.session_state.pop("ask_now", False)) and question.strip():
 
 a = st.session_state.get("answer")
 if a is None:
+    st.html("""
+<div class="if-steps">
+  <div class="if-step"><div class="if-step-n">1</div><div><b>You ask</b><span>in plain English, up to 300 characters.</span></div></div>
+  <div class="if-step"><div class="if-step-n">2</div><div><b>The model fills in a form</b><span>metric, period, filters. Code checks
+    every field against the catalogue and gold.</span></div></div>
+  <div class="if-step"><div class="if-step-n">3</div><div><b>Governed SQL answers</b><span>the same compiler as the Metrics page,
+    with its receipt and SQL. The model never writes SQL.</span></div></div>
+</div>""")
     st.caption(f"Model: {model} on Groq. Questions are logged with the plan the model made.")
     st.stop()
 
@@ -114,7 +122,7 @@ per: Period = req.period
 cmp_text = {"none": "none", "target": "budget", "prior_year": "same period last year",
             "prior_period": "previous period"}[req.comparison]
 with st.container(border=True):
-    st.markdown("**How I read your question** (check this: it's what was run)")
+    st.markdown(":material/fact_check: **How I read your question** (check this: it's what was run)")
     c1, c2, c3 = st.columns(3)
     c1.markdown(f"**Metric:** {cat.get(req.metric_id).name} (`{req.metric_id}`)")
     c1.markdown(f"**Period:** {per.label} (`{req.period_text}`)")

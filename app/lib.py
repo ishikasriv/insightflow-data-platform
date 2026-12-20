@@ -143,9 +143,20 @@ def single_select(sql_text: str) -> str:
     return s
 
 
+# Which menu section each page sits in, for the label above its title.
+SECTIONS = {
+    "InsightFlow Data Platform": "Overview",
+    "Metrics": "Numbers", "Ask a question": "Numbers · AI", "Reconciliation": "Numbers",
+    "SQL sandbox": "Numbers",
+    "Layers & lineage": "Data", "Data quality": "Data", "Profiling": "Data", "Pipeline runs": "Data",
+    "Upload a month": "Data",
+    "Users & activity": "Admin",
+}
+
+
 def page_header(title: str, caption: str) -> None:
-    st.title(title)
-    st.caption(caption)
+    import theme
+    theme.page_header(title, caption, SECTIONS.get(title, ""))
 
 
 def no_data_notice() -> bool:
@@ -172,3 +183,13 @@ def fmt_pct(x) -> str:
 
 def fmt_gbp(x) -> str:
     return "n/a" if x is None or pd.isna(x) else f"£{float(x):,.2f}"
+
+
+def kpi_cards(cards: list[tuple]) -> None:
+    """A row of glass headline cards: (icon, label, value) or (icon, label, value, caption, help)."""
+    for col, card in zip(st.columns(len(cards)), cards, strict=True):
+        icon, label, value, caption, help_ = (*card, None, None)[:5]
+        with col, st.container(border=True):
+            st.metric(f":material/{icon}: {label}", value, help=help_)
+            if caption:
+                st.caption(caption)

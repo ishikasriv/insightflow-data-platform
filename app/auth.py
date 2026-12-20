@@ -84,16 +84,26 @@ def viewer() -> Viewer:
     if not st.user.is_logged_in:
         if st.session_state.get("_guest") and guests_allowed():
             return GUEST
-        st.title("InsightFlow Data Platform")
-        st.markdown("Verified finance metrics with the SQL behind every number, built on Postgres "
-                    "(bronze, silver, gold), dbt data-quality checks and sample data.")
-        st.button("Sign in with Google", type="primary", on_click=st.login, args=("google",))
-        if guests_allowed():
-            st.button("Look around as a guest", on_click=_start_guest)
-            st.caption("A guest sees everything read-only: metrics, the SQL behind them, data quality and "
-                       "lineage. Uploading and approving need a signed-in preparer.")
-        else:
-            st.caption("New visitors get read-only (Reviewer) access. An owner can grant more.")
+        import theme
+        _, mid, _ = st.columns([1, 2.4, 1])
+        with mid, st.container(border=True):
+            st.image(theme.MARK, width=64)
+            st.html('<div class="if-eyebrow">InsightFlow AI</div>')
+            st.title("InsightFlow Data Platform")
+            st.markdown("Verified finance metrics with the SQL behind every number, built on Postgres "
+                        "(bronze, silver, gold), dbt data-quality checks and sample data.")
+            st.html('<div class="if-hero-points">'
+                    '<span class="if-chip">Medallion layers</span><span class="if-chip">dbt quality checks</span>'
+                    '<span class="if-chip">SQL behind every metric</span>'
+                    '<span class="if-chip">Ask in plain English</span></div>')
+            st.button("Sign in with Google", type="primary", icon=":material/login:", on_click=st.login,
+                      args=("google",))
+            if guests_allowed():
+                st.button("Look around as a guest", icon=":material/visibility:", on_click=_start_guest)
+                st.caption("A guest sees everything read-only: metrics, the SQL behind them, data quality and "
+                           "lineage. Uploading and approving need a signed-in preparer.")
+            else:
+                st.caption("New visitors get read-only (Reviewer) access. An owner can grant more.")
         st.stop()
 
     email = roles.normalise(st.user.email or "")
@@ -108,17 +118,39 @@ def viewer() -> Viewer:
     return v
 
 
+MODE_NOTES = {
+    "google": "Signed in with Google",
+    "guest": "Guest · read-only, nothing is saved to an account",
+    "local": "Local mode · sign-in is off (no [auth] secrets), role from INSIGHTFLOW_ROLE",
+}
+
+
+def _initials(name: str) -> str:
+    parts = [p for p in name.replace(".", " ").replace("@", " ").split() if p[:1].isalnum()]
+    return "".join(p[0] for p in parts[:2]).upper() or "?"
+
+
 def sidebar(v: Viewer) -> None:
+    """A glass profile card at the bottom of the menu: avatar, name, email, role badge, how they got in."""
+    from html import escape
     with st.sidebar:
-        st.markdown(f"**{v.name}**")
-        st.caption(f"{v.email} · role: **{v.role}**")
+        st.html(f"""
+<div class="if-profile">
+  <div class="if-profile-top">
+    <div class="if-avatar">{escape(_initials(v.name))}</div>
+    <div class="if-profile-who">
+      <div class="if-profile-name">{escape(v.name)}</div>
+      <div class="if-profile-email">{escape(v.email if "@" in v.email else "")}</div>
+    </div>
+    <span class="if-role if-role-{escape(v.role)}">{escape(v.role)}</span>
+  </div>
+  <div class="if-profile-note if-mode-{escape(v.mode)}">{escape(MODE_NOTES.get(v.mode, ""))}</div>
+</div>""")
         if v.mode == "google":
-            st.button("Sign out", on_click=st.logout)
+            st.button("Sign out", icon=":material/logout:", on_click=st.logout, width="stretch")
         elif v.mode == "guest":
-            st.caption("👀 Guest: read-only, nothing you do here is saved to an account.")
-            st.button("Sign in with Google", on_click=_leave_guest)
-        else:
-            st.caption("🔓 Local mode: sign-in is off (no `[auth]` secrets). Role from INSIGHTFLOW_ROLE.")
+            st.button("Sign in with Google", icon=":material/login:", on_click=_leave_guest, type="primary",
+                      width="stretch")
 
 
 def require(action: str) -> Viewer:

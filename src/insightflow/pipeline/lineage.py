@@ -50,17 +50,20 @@ def dot(m: dict | None = None) -> str:
     m = m or manifest()
     nodes = {**m["nodes"], **m["sources"]}
     keep = {uid: n for uid, n in nodes.items() if n["resource_type"] in ("model", "source", "seed")}
-    colours = {"bronze": "#F5E6D3", "seed": "#EEEEEE", "silver": "#E4E7EC", "gold": "#FCEFC7"}
+    # Dark theme: charcoal boxes, each layer told apart by its outline (bronze, grey, silver, gold).
+    colours = {"bronze": ("#24170F", "#B8693A"), "seed": ("#1B1C20", "#5B6069"),
+               "silver": ("#1A1D22", "#9AA7B5"), "gold": ("#251E10", "#E2A93B")}
     lines = ['digraph lineage {',
-             ('  rankdir=LR; node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10]; '
-              'edge [color="#94A3B8"];')]
+             ('  rankdir=LR; bgcolor="transparent"; fontcolor="#ECE8E3"; fontname="Helvetica"; '
+              'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fontcolor="#ECE8E3", '
+              'penwidth=1.2]; edge [color="#E2582B80", arrowsize=0.6];')]
     for layer in LAYER_ORDER:
         members = sorted(u for u, n in keep.items() if _layer(n) == layer)
-        lines.append(f'  subgraph cluster_{layer} {{ label="{layer.title()}"; style=dashed; color="#CBD5E1";')
+        lines.append(f'  subgraph cluster_{layer} {{ label="{layer.title()}"; style="dashed,rounded"; color="#3A3D44";')
         for u in members:
             n = keep[u]
             name = f"bronze.{n['name']}" if n["resource_type"] == "source" else n["name"]
-            lines.append(f'    "{u}" [label="{name}", fillcolor="{colours[layer]}"];')
+            lines.append(f'    "{u}" [label="{name}", fillcolor="{colours[layer][0]}", color="{colours[layer][1]}"];')
         lines.append("  }")
     for uid in sorted(keep):
         for dep in sorted(set(keep[uid].get("depends_on", {}).get("nodes", []))):
