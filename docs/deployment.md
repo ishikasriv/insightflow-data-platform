@@ -89,7 +89,11 @@ It prints only problems and line numbers, never values. When it says OK, copy th
 
 ## Running costs and limits
 - **Cost:** £0. The free tiers are enough for ~30k rows and a handful of viewers.
-- **Supabase pausing:** free projects pause after about a week without activity. `keep-alive.yml` reads one row on Mondays and Thursdays. Before an interview, open the app once anyway.
+- **Supabase pausing:** free projects pause after about a week without activity. a paused project refuses connections (`tenant/user … not found`) and the app hangs.
+  - **It happened once.** The first `keep-alive.yml` made one read twice a week. It succeeded on 15 December 2026, and the project was paused by the 17th.
+  - **Now:** `keep-alive.yml` makes three reads, four times a day. Supabase's docs say "a few user requests to the database each day" is typically enough, but give no exact number and don't say whether scheduled jobs count. So this lowers the risk; only a paid plan removes it.
+  - **If it's paused:** Supabase dashboard → the project → **Restore project**, and wait a few minutes. The data is kept. Supabase emails the owner about a week before pausing, and the keep-alive job fails once it's paused.
+  - **Before an interview:** open the app as a guest the day before, and again a few minutes before.
 - **Community Cloud memory:** limited. The heaviest thing the app does is the Upload page running dbt in-process; that's fine at this size, and the move-out path is in [scaling.md](scaling.md).
 - **Groq free tier:** about 30 requests a minute and 1,000 a day for `openai/gpt-oss-120b`; each question uses two. The app caps questions per session (15) and per day (`AI_DAILY_LIMIT`).
 - **Cold start:** an app nobody opened for a while sleeps; the first visit wakes it in under a minute.

@@ -32,7 +32,7 @@ st.caption(f"Pipeline run {str(run['run_id'])[:8]} · {run['started_at']} · {ru
 trend = lib.query("""SELECT to_char(started_at, 'DD Mon HH24:MI') AS run, quality_score * 100 AS score
                      FROM ops.pipeline_runs WHERE quality_score IS NOT NULL ORDER BY started_at""")
 if len(trend) > 1:
-    charts.trend(trend, "run", "score", height=170, y_title="quality score %")
+    charts.trend(trend, "run", "score", height=170, y_title="quality score %", y_domain=(0, 100))
 
 st.subheader("Checks")
 show = st.segmented_control("Show", ["Not passing", "All"], default="Not passing")

@@ -74,11 +74,11 @@ You can copy the SQL into psql or press Run it yourself and get the same answer.
 - lint
 - migrations
 - pipeline and its 59 checks
-- 119 tests
+- 124 tests
 - benchmark 38 of 38
 - a secret scan
 
-Seeding the hosted database is a manual workflow, and a keep-alive job stops the free tier pausing. Before deploying I rehearsed on a Postgres where the login isn't a superuser, like Supabase's, which caught two permission problems before anyone saw them.
+Seeding the hosted database is a manual workflow, and a keep-alive job makes a free-tier pause less likely. It isn't a guarantee: the first version ran too rarely and the database was paused once, so in production I'd pay for a plan that doesn't pause. Before deploying I rehearsed on a Postgres where the login isn't a superuser, like Supabase's, which caught two permission problems before anyone saw them.
 
 The real deploy still hit eight problems, and each fix is now in the repo. Two I'd mention:
 - **Sign-in returned 'Internal Server Error'.** I reproduced it locally and the traceback said `No module named 'httpx'`: Streamlit's sign-in needs it, and it wasn't installed.
@@ -127,6 +127,6 @@ The rule bronze = silver + quarantine + removed is an error-level check, so a ro
 | Checks | 59 (error + warn) · quality 99.4% |
 | Metrics | 23 governed, each one SQL statement |
 | Benchmark | 38 of 38 (35 of 35 before September is loaded) |
-| Tests | 119 |
+| Tests | 124 |
 | AI plan accuracy | 94–98% on 53 questions over three runs · held-out 12 of 12 (was 8 of 12 before tuning) |
 | Fiscal year | starts July: FY27 = Jul 2026–Jun 2027 |

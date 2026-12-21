@@ -37,11 +37,18 @@ def _style(chart: alt.Chart, height: int) -> alt.Chart:
             .configure_axisX(grid=False, labelAngle=0))
 
 
-def trend(df: pd.DataFrame, x: str, y: str, height: int = 240, y_title: str | None = None) -> None:
+def _numeric(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Postgres numerics arrive as Decimal, which Altair sends to the browser as text; charts need numbers."""
+    return df.assign(**{column: pd.to_numeric(df[column]).astype(float)})
+
+
+def trend(df: pd.DataFrame, x: str, y: str, height: int = 240, y_title: str | None = None,
+          y_domain: tuple[float, float] | None = None) -> None:
     """A line over an orange gradient area, with points: for a value over time."""
-    base = alt.Chart(df).encode(
+    scale = alt.Scale(domain=list(y_domain)) if y_domain else alt.Scale(zero=False)
+    base = alt.Chart(_numeric(df, y)).encode(
         x=alt.X(f"{x}:O", title=None, sort=None, axis=alt.Axis(labelOverlap="parity")),
-        y=alt.Y(f"{y}:Q", title=y_title, scale=alt.Scale(zero=False)),
+        y=alt.Y(f"{y}:Q", title=y_title, scale=scale, stack=None),
         tooltip=[alt.Tooltip(f"{x}:O"), alt.Tooltip(f"{y}:Q", format=",.2f")],
     )
     area = base.mark_area(interpolate="monotone", line=False, color=_gradient("up", 0.40))
@@ -52,6 +59,7 @@ def trend(df: pd.DataFrame, x: str, y: str, height: int = 240, y_title: str | No
 
 def bars(df: pd.DataFrame, category: str, value: str, height: int = 240) -> None:
     """Horizontal bars with an orange gradient, largest first: for a value by one dimension."""
+    df = _numeric(df, value)
     chart = alt.Chart(df).mark_bar(cornerRadiusEnd=5, height={"band": 0.62}, color=_gradient("right", 0.95)).encode(
         y=alt.Y(f"{category}:N", title=None, sort="-x"),
         x=alt.X(f"{value}:Q", title=None),
@@ -65,6 +73,7 @@ def bars(df: pd.DataFrame, category: str, value: str, height: int = 240) -> None
 def grouped(df: pd.DataFrame, x: str, value: str, colour: str, height: int = 240,
             y_title: str | None = None) -> None:
     """Bars side by side per `x`, one colour per `colour` value (the theme's categorical palette)."""
+    df = _numeric(df, value)
     chart = alt.Chart(df).mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3, opacity=0.9).encode(
         x=alt.X(f"{x}:O", title=None, axis=alt.Axis(labelOverlap="parity")),
         xOffset=alt.XOffset(f"{colour}:N"),

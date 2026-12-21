@@ -15,6 +15,7 @@ from insightflow.config import database_url
 from insightflow.db import migrate
 from insightflow.generator.source_reports import write_files
 from insightflow.pipeline import reconcile
+from insightflow.pipeline.lineage import DOT_SNAPSHOT, dot
 from insightflow.pipeline.run import run_pipeline
 
 TEST_DB = "insightflow_test_pipeline"
@@ -77,6 +78,11 @@ def test_backfill_pipeline(db_url, dirs):
     assert _one(db_url, "SELECT quality_score FROM ops.pipeline_runs WHERE run_id = %s", res.run_id) > 0.9
     assert _one(db_url, """SELECT count(DISTINCT table_name) FROM ops.column_profiles
                            WHERE run_id = %s AND layer = 'silver'""", res.run_id) == 5
+
+
+def test_lineage_snapshot_is_current(db_url):
+    """The hosted app draws docs/lineage.dot. If this fails, run `make lineage` and commit the result."""
+    assert DOT_SNAPSHOT.read_text(encoding="utf-8").strip() == dot().strip()
 
 
 def test_fiscal_calendar(db_url):

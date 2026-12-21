@@ -1,7 +1,7 @@
 import lib
 import streamlit as st
 
-from insightflow.pipeline.lineage import dot
+from insightflow.pipeline.lineage import app_graph
 
 lib.page_header("Layers & lineage", "How every row travels from the file an owner sent to the gold tables the "
                                     "metrics query, and how to trace any single line back.")
@@ -14,7 +14,7 @@ with tab_graph:
     st.caption("Built from dbt's manifest: each arrow means \"is built from\". Bronze is loaded by the Python "
                "loader; everything to the right is built by dbt and tested on every run.")
     try:
-        st.graphviz_chart(dot(), width="stretch")
+        st.graphviz_chart(app_graph(), width="stretch")
     except FileNotFoundError:
         st.info("Run the pipeline once to generate the lineage (dbt manifest).")
 
