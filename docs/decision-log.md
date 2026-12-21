@@ -173,7 +173,7 @@ The InsightFlow AI prototype's decisions (its DEC-001 to DEC-024) are in `docs/c
   - **App:** Streamlit Community Cloud from `main`, Python 3.12, installed from `uv.lock`.
   - **Database:** Supabase Postgres through the **session pooler** with TLS.
   - **Seeding:** a manual `seed-hosted.yml` workflow runs migrations, the backfill pipeline and the benchmark.
-  - **Keep-alive:** `keep-alive.yml` reads one row twice a week so the free project doesn't pause.
+  - **Keep-alive:** `keep-alive.yml` makes a few reads, four times a day, to lower the chance of the free project pausing. *Changed 2026-12-21:* one read twice a week didn't prevent a pause in December.
   - **Secrets:** each in the platform that uses it (Streamlit secrets, GitHub Actions secrets), never in the repo.
 - **Why the session pooler:** the direct connection is IPv6-only on the free tier. The transaction pooler breaks per-transaction `SET ROLE`, the pipeline's advisory lock and prepared statements.
 - **Alternatives:**

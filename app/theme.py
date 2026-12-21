@@ -147,8 +147,12 @@ _CSS = """
   border-color: rgba(255, 95, 31, 0.40) !important;
   box-shadow: var(--if-glass-shine), 0 22px 44px -20px var(--if-accent-glow);
 }
+[data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"][data-test-scroll-behavior] [data-testid="stMetric"] {
+  container-type: inline-size; width: 100%;
+}
+/* The value scales with its own card, so "100.0%" is never cut to "100..." when cards sit side by side. */
 [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"][data-test-scroll-behavior] [data-testid="stMetricValue"] {
-  font-size: 2.6rem; letter-spacing: -0.02em;
+  font-size: clamp(1.1rem, 23cqi, 2.6rem); letter-spacing: -0.02em;
 }
 [data-testid="stMetricLabel"] p {
   text-transform: uppercase;

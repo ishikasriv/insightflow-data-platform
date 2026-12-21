@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21: Fixes after the first pause, and dark screenshots
+- **Headline cards:** values scale with their card, so "100.0%" is no longer cut to "100...." on narrower windows.
+- **Quality score chart:** the axis ran to 1,000,000, because Postgres decimals reached the chart as text. All charts now send numbers, and this one has a fixed 0–100 axis.
+- **Lineage graph on the hosted app:** it showed "Run the pipeline once…" because that server had never run dbt. It now falls back to a committed snapshot (`docs/lineage.dot`, written by `make lineage`); a test fails if the snapshot is out of date.
+- **Keep-alive:** Supabase paused the database despite one read twice a week. `keep-alive.yml` now makes three reads, four times a day; the duplicate `keep-db-awake.yml` is removed. The docs no longer say pausing is prevented, only made less likely.
+- **README:** dark-theme screenshots, the test count, and the reporting month (Aug 2026).
+
 ## 2026-12-10: Dark glass theme
 - **Theme** (`.streamlit/config.toml`): near-black canvas, charcoal panels, one poppy-orange accent (`#FF5F1F`), Inter and JetBrains Mono, warm table headers, and chart palettes to match.
 - **Glass styling** (`app/theme.py`): frosted sidebar, header, cards, forms, tabs, buttons and inputs over a slowly drifting orange light; menu icons in glass tiles; a section label and orange rule above each page title; cards rise in on load and lift on hover (off for anyone who prefers reduced motion).

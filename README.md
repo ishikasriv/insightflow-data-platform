@@ -14,13 +14,15 @@ A finance data platform that takes the monthly spreadsheets a finance team alrea
 This is the data-engineering rebuild of the InsightFlow AI product prototype (a separate project). That prototype is kept unchanged; its decisions and docs are copied for reference into `docs/context/`.
 
 ## See it
-**Live demo: https://insightflow-data-platform.streamlit.app.** Choose **Look around as a guest** for read-only access with no account, or sign in with Google. The data is synthetic.
+**Live demo: https://insightflow-data-platform.streamlit.app.** Choose **Look around as a guest** for read-only access with no account, or sign in with Google. The data is synthetic. The app runs on free tiers: if nobody has used it for a while, the first visit may ask you to wake it, which takes about a minute.
+
+![Sign-in: Google, or look around as a guest](docs/images/sign-in.png)
 
 ![Home: three measured confidence numbers and the row counts in each layer](docs/images/home.png)
 
 | The SQL behind a number, re-run as a read-only role | Every data-quality check, with the rows behind it |
 |---|---|
-| ![The SQL behind net revenue and the Run it yourself result matching it](docs/images/metric-sql.png) | ![Data quality: 99.4%, 58 of 59 checks, the one warning and its rows](docs/images/data-quality.png) |
+| ![The SQL behind net revenue and the Run it yourself result matching it](docs/images/metric-sql.png) | ![Data quality: 99.4%, 58 of 59 checks passed, the score per run and the one warning](docs/images/data-quality.png) |
 
 ![The dbt lineage graph from bronze through silver to gold](docs/images/lineage.png)
 
@@ -52,7 +54,7 @@ This is the data-engineering rebuild of the InsightFlow AI product prototype (a 
 - **Metric layer:** 23 governed metrics, each compiled to **one parameterised SQL statement on gold**. Every result has a receipt and a runnable copy of its SQL that gives the same number in psql. Every query is logged.
 - **Confidence:** **100% metric accuracy (35 of 35 cases)** against an independent pure-Python calculation on the raw files. A negative-control test proves the benchmark catches a 1p error.
 - **AI questions:** the model fills in a strict request form (metric, period, comparison, breakdowns, filters); code checks it against the catalogue and gold before the same compiler runs it. Plan accuracy 94–98% on 53 questions (12 of 12 held out); every should-refuse question refused in the final run, including a prompt injection.
-- **Tests:** 119 passing (unit, plus end-to-end runs on throwaway databases).
+- **Tests:** 124 passing (unit, plus end-to-end runs on throwaway databases).
 
 Read more:
 - [docs/ai.md](docs/ai.md): AI questions: the request form, the checks, the number guard, plan accuracy
@@ -85,7 +87,7 @@ Planted on purpose, for the checks to find:
   - North America on-time shipping down 11 points
   - APAC freight ×2.3
 
-The fiscal year starts in July (FY27 = Jul 2026–Jun 2027). Reporting month: Sep 2026.
+The fiscal year starts in July (FY27 = Jul 2026–Jun 2027). The files cover Jul 2024–Sep 2026. The backfill stops at Aug 2026, so **the reporting month is Aug 2026**, here and in the live demo; September is kept back as the "new month" for the Upload page.
 
 ## Setup (one time)
 1. Install **uv**, which manages Python 3.12 and the packages:
@@ -121,7 +123,7 @@ Run from this folder. Postgres.app must be open.
 | `make metric-demo` | Net revenue vs budget by region for the latest month, with receipt and runnable SQL |
 | `uv run insightflow metric <ID> --period … --by … --filter … --compare …` | Any metric, any slice (see [docs/metric-layer.md](docs/metric-layer.md)) |
 | `make docs` | Interactive dbt documentation with the lineage graph at http://localhost:8080 |
-| `make lineage` | Regenerates `docs/lineage.md` from dbt |
+| `make lineage` | Regenerates `docs/lineage.md`, and the graph the hosted app draws (`docs/lineage.dot`), from dbt |
 | `make status` | Bronze row counts and the latest load batches |
 | `make test` | All tests. Integration tests use a throwaway `insightflow_test` database |
 

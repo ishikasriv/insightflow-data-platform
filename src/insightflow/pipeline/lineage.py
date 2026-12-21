@@ -11,6 +11,10 @@ from pathlib import Path
 from insightflow.config import ROOT
 from insightflow.pipeline.dbt_runner import manifest
 
+# The hosted app never runs dbt before its first upload, so it has no manifest. It draws this committed
+# snapshot instead. `make lineage` rewrites it; an integration test fails if it falls behind the models.
+DOT_SNAPSHOT = ROOT / "docs" / "lineage.dot"
+
 LAYER_ORDER = ["bronze", "seed", "silver", "gold"]
 
 
@@ -43,6 +47,14 @@ def mermaid(m: dict | None = None) -> str:
             if dep in keep:
                 lines.append(f"  {ids[dep]} --> {ids[uid]}")
     return "\n".join(lines)
+
+
+def app_graph() -> str:
+    """The graph for the app: from this machine's latest dbt run, or the committed snapshot if there is none."""
+    try:
+        return dot()
+    except FileNotFoundError:
+        return DOT_SNAPSHOT.read_text(encoding="utf-8")
 
 
 def dot(m: dict | None = None) -> str:
@@ -86,4 +98,5 @@ def write_lineage_doc(path: Path = ROOT / "docs" / "lineage.md") -> Path:
         "```mermaid\n" + mermaid(m) + "\n```\n"
     )
     path.write_text(body, encoding="utf-8")
+    DOT_SNAPSHOT.write_text(dot(m) + "\n", encoding="utf-8")
     return path

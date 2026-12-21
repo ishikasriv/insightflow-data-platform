@@ -1,10 +1,17 @@
-# Supabase pauses free projects after about a week without activity. A tiny read twice a week keeps the
-# hosted demo awake for interviews. Does nothing (and passes) if SUPABASE_DB_URL isn't set.
+# Lowers the chance that Supabase pauses the hosted database. Free projects with too little activity over
+# a week are paused; the app then hangs on its first database call until the project is restored by hand.
+#
+# Supabase says "a few user requests to the database each day" is typically enough, gives no exact number,
+# and doesn't say whether scheduled jobs count. Two reads a week was not enough: the project was paused
+# between 15 and 17 December 2026. So this makes a few reads, four times a day. It is not a guarantee;
+# only a paid plan is. If the project does get paused, this job fails and GitHub emails the owner.
+#
+# GitHub turns scheduled workflows off after 60 days without repository activity.
 name: Keep hosted database awake
 
 on:
   schedule:
-    - cron: "17 6 * * 1,4"    # Mondays and Thursdays, 06:17 UTC
+    - cron: "17 0,6,12,18 * * *" # four times a day, UTC
   workflow_dispatch:
 
 permissions:
@@ -16,8 +23,16 @@ jobs:
     timeout-minutes: 5
     env:
       DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PGOPTIONS: "-c default_transaction_read_only=on"
+      PGCONNECT_TIMEOUT: "20"
     steps:
-      - name: Read the latest pipeline run
+      - name: Make a few read-only queries
         run: |
-          if [ -z "$DATABASE_URL" ]; then echo "SUPABASE_DB_URL not set; nothing to do."; exit 0; fi
-          psql "$DATABASE_URL" -Atc "SELECT 'latest run: ' || coalesce(max(started_at)::text, 'none') FROM ops.pipeline_runs"
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Repository secret SUPABASE_DB_URL is not set. See docs/deployment.md."
+            exit 1
+          fi
+          read_one() { psql "$DATABASE_URL" --no-psqlrc -v ON_ERROR_STOP=1 -Atc "$1"; }
+          read_one "SELECT 'latest run: ' || coalesce(max(started_at)::text, 'none') FROM ops.pipeline_runs"
+          read_one "SELECT 'sales lines in gold: ' || count(*) FROM gold.fct_sales_line"
+          read_one "SELECT 'reconciliation rows: ' || count(*) FROM gold.recon_net_sales_monthly"
